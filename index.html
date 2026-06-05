@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>AfriPass — Cross-Border Travel System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- QR Generator -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- QR Scanner -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<!-- PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<!-- Firebase (compat) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#09100A;--s1:#101810;--s2:#141E14;--s3:#1A261A;
+  --b1:#1D2B1D;--b2:#253325;
+  --gr:#16A34A;--gd:#0F6B31;--ga:rgba(22,163,74,.11);--gb:rgba(22,163,74,.05);
+  --am:#D97706;--ab:rgba(217,119,6,.11);
+  --re:#DC2626;--rb:rgba(220,38,38,.1);
+  --bl:#1D4ED8;--bb:rgba(29,78,216,.1);
+  --pu:#7C3AED;--pb:rgba(124,58,237,.1);
+  --tx:#EBF5ED;--mt:#537057;--dm:#1E2E1E;--ft:#2B3E2B;
+  --r:8px;--r2:12px;
+}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:'Inter',sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+#app{min-height:100vh;display:flex;flex-direction:column}
+.view{display:none;flex:1;flex-direction:column;min-height:100vh}
+.view.on{display:flex;animation:up .22s ease}
+@keyframes up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+/* NAV */
+.nav{display:flex;align-items:center;gap:10px;padding:11px 16px;background:rgba(9,16,10,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--b1);position:sticky;top:0;z-index:90;flex-shrink:0;min-height:50px}
+.nb{width:30px;height:30px;border-radius:7px;background:var(--s1);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;color:var(--mt);transition:all .15s;flex-shrink:0}
+.nb:hover{border-color:var(--gr);color:var(--gr)}
+.nm{width:25px;height:25px;border-radius:6px;background:linear-gradient(135deg,var(--gr),var(--gd));display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.nm.b{background:linear-gradient(135deg,#1D4ED8,#1E3A8A)}
+.nt{font-size:13px;font-weight:700;letter-spacing:-.01em;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns{font-size:9px;color:var(--mt);letter-spacing:.06em;text-transform:uppercase}
+.ne{margin-left:auto;display:flex;gap:5px;flex-shrink:0}
+
+/* BODY */
+.body{flex:1;overflow-y:auto;padding:16px;max-width:600px;width:100%;margin:0 auto}
+.body.wide{max-width:980px}
+.body.fill{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 50px);padding:24px 16px;text-align:center}
+
+/* TYPOGRAPHY */
+.h1{font-size:22px;font-weight:800;letter-spacing:-.025em;line-height:1.15;margin-bottom:5px}
+.h2{font-size:17px;font-weight:700;letter-spacing:-.018em;margin-bottom:5px}
+.h3{font-size:13px;font-weight:600;margin-bottom:3px}
+.sub{font-size:11px;color:var(--mt);line-height:1.6;margin-bottom:14px}
+.lbl{display:block;font-size:10px;font-weight:600;color:var(--mt);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.mono{font-family:'DM Mono',monospace}
+.f10{font-size:10px}.f11{font-size:11px}.f12{font-size:12px}.f13{font-size:13px}
+.fw6{font-weight:600}.fw7{font-weight:700}.fw8{font-weight:800}
+.cm{color:var(--mt)}.cgr{color:var(--gr)}.cbl{color:var(--bl)}.cam{color:var(--am)}.cre{color:var(--re)}
+
+/* CARDS */
+.card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);padding:14px}
+.card.ge{border-left:3px solid var(--gr)}
+.card.ae{border-left:3px solid var(--am)}
+.card.be{border-left:3px solid var(--bl)}
+.card.tight{padding:0;overflow:hidden}
+.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}.mb16{margin-bottom:16px}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.sec{margin-bottom:18px}
+
+/* FORM */
+.field{margin-bottom:11px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.inp{width:100%;background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:10px 11px;color:var(--tx);font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s;color-scheme:dark}
+.inp:focus{border-color:var(--gr)}
+.inp::placeholder{color:var(--ft)}
+select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23537057' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;padding-right:26px}
+textarea.inp{resize:vertical;min-height:70px;line-height:1.5}
+.inp.er{border-color:var(--re)}
+.emsg{font-size:10px;color:var(--re);margin-top:3px;display:none}
+.field.bad .inp{border-color:var(--re)}
+.field.bad .emsg{display:block}
+
+/* TOGGLE */
+.tog{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);margin-bottom:7px;cursor:pointer;transition:all .15s}
+.tog:hover,.tog.on{border-color:var(--b2)}
+.tog.on{background:var(--ga);border-color:var(--gr)}
+.tog-i{flex:1}
+.tog-l{font-size:12px;font-weight:500}
+.tog-s{font-size:10px;color:var(--mt);margin-top:1px}
+.sw{width:38px;height:20px;border-radius:10px;background:var(--b2);position:relative;flex-shrink:0;transition:background .2s}
+.tog.on .sw{background:var(--gr)}
+.sw::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s}
+.tog.on .sw::after{transform:translateX(18px)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:var(--r);padding:10px 16px;font-size:13px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap;letter-spacing:-.01em}
+.btn:active{transform:scale(.98)}
+.btn.full{width:100%;display:flex}
+.btn.sm{padding:6px 11px;font-size:11px;border-radius:6px}
+.btn.xs{padding:4px 8px;font-size:10px;border-radius:5px}
+.btn.gr{background:linear-gradient(135deg,var(--gr),var(--gd));color:#fff}
+.btn.gr:hover{opacity:.9}
+.btn.bl{background:linear-gradient(135deg,#1D4ED8,#1E3A8A);color:#fff}
+.btn.am{background:linear-gradient(135deg,#B45309,#92400E);color:#fff}
+.btn.gh{background:transparent;color:var(--mt);border:1px solid var(--b1)}
+.btn.gh:hover{border-color:var(--gr);color:var(--gr)}
+.btn.rd{background:transparent;color:var(--re);border:1px solid rgba(220,38,38,.3)}
+.btn.pu{background:linear-gradient(135deg,#7C3AED,#5B21B6);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.brow{display:flex;gap:8px}
+.brow .btn{flex:1}
+
+/* STEPS */
+.steps{display:flex;align-items:center;margin-bottom:18px}
+.snode{display:flex;flex-direction:column;align-items:center;gap:3px}
+.sc{width:22px;height:22px;border-radius:50%;border:2px solid var(--dm);color:var(--mt);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;transition:all .3s;flex-shrink:0}
+.sc.dn{background:var(--gr);border-color:var(--gr);color:#fff}
+.sc.ac{background:var(--ga);border-color:var(--gr);color:var(--gr)}
+.sl{font-size:8px;color:var(--mt);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.snode.ac .sl{color:var(--gr)}
+.sline{flex:1;height:2px;background:var(--dm);margin:0 3px 13px;transition:background .3s}
+.sline.dn{background:var(--gr)}
+
+/* TAGS */
+.tag{display:inline-flex;align-items:center;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.tgr{background:var(--ga);color:var(--gr);border:1px solid rgba(22,163,74,.2)}
+.tam{background:var(--ab);color:var(--am);border:1px solid rgba(217,119,6,.2)}
+.tre{background:var(--rb);color:var(--re);border:1px solid rgba(220,38,38,.2)}
+.tbl{background:var(--bb);color:var(--bl);border:1px solid rgba(29,78,216,.2)}
+.tpu{background:var(--pb);color:var(--pu);border:1px solid rgba(124,58,237,.2)}
+
+/* PHOTO SLOT */
+.pslot{position:relative;background:var(--s1);border:2px dashed var(--b1);border-radius:var(--r2);overflow:hidden;cursor:pointer;transition:border-color .2s;display:block}
+.pslot:hover,.pslot.has{border-color:var(--gr);border-style:solid}
+.pslot input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:2;width:100%;height:100%}
+.pslot-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px;text-align:center;min-height:110px}
+.pslot-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.pslot-img.show{display:block}
+
+/* OTP */
+.otprow{display:flex;gap:6px;justify-content:center;margin:16px 0}
+.otpb{width:42px;height:50px;background:var(--s1);border:2px solid var(--b1);border-radius:var(--r);text-align:center;font-size:19px;font-weight:800;color:var(--tx);font-family:'Inter',sans-serif;outline:none;transition:border-color .15s}
+.otpb:focus{border-color:var(--gr)}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{background:var(--s1);color:var(--mt);font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:7px 10px;text-align:left;border-bottom:1px solid var(--b1)}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--b1);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--gb)}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px}
+.stat{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:9px 11px}
+.stat.hi{background:var(--ga);border-color:rgba(22,163,74,.2)}
+.stat-v{font-size:17px;font-weight:800;line-height:1}
+.stat.hi .stat-v{color:var(--gr)}
+.stat-k{font-size:9px;color:var(--mt);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+
+/* LIST ROW */
+.mrow{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid var(--b1);cursor:pointer;transition:background .1s}
+.mrow:hover{background:var(--gb)}
+.mrow:last-child{border-bottom:none}
+.mav{width:32px;height:32px;border-radius:7px;overflow:hidden;background:var(--s1);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+.mav img{width:100%;height:100%;object-fit:cover}
+
+/* BOARDING PASS */
+.bp{background:linear-gradient(145deg,#0B180C,#122012);border:1px solid rgba(22,163,74,.28);border-radius:16px;padding:20px;position:relative;overflow:hidden}
+.bp::before{content:'';position:absolute;top:-50px;right:-50px;width:180px;height:180px;background:var(--gb);border-radius:50%;filter:blur(40px)}
+.bptear{border-top:1px dashed rgba(22,163,74,.3);border-bottom:1px dashed rgba(22,163,74,.3);margin:12px -20px;padding:10px 20px;display:flex;align-items:center;gap:10px}
+
+/* TRIP CARD */
+.tc{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);padding:12px;cursor:pointer;transition:border-color .15s;margin-bottom:7px}
+.tc:hover{border-color:var(--green,var(--gr))}
+.plate{font-family:'DM Mono',monospace;font-size:12px;background:var(--s1);border:1px solid var(--b2);padding:2px 7px;border-radius:4px;display:inline-block}
+
+/* BOTTOM NAV */
+.botnav{display:flex;background:rgba(9,16,10,.94);backdrop-filter:blur(14px);border-top:1px solid var(--b1);flex-shrink:0;position:sticky;bottom:0;z-index:90}
+.bnav{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;cursor:pointer;border:none;background:none;color:var(--mt);font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-family:'Inter',sans-serif;transition:color .15s}
+.bnav .ico{font-size:16px;line-height:1}
+.bnav.on{color:var(--bl)}
+.bnav.gon.on{color:var(--gr)}
+
+/* MODAL OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.open{opacity:1;pointer-events:auto}
+.sheet{background:var(--s2);border-top:1px solid var(--b1);border-radius:16px 16px 0 0;padding:18px 16px 28px;width:100%;max-width:600px;transform:translateY(100%);transition:transform .27s ease;max-height:90vh;overflow-y:auto}
+.overlay.open .sheet{transform:none}
+.shand{width:34px;height:3px;background:var(--b2);border-radius:2px;margin:0 auto 14px}
+
+/* SCAN CAMERA */
+.cam-wrap{position:relative;background:#000;border-radius:var(--r2);overflow:hidden;margin-bottom:12px}
+.cam-wrap video{width:100%;display:block}
+.cam-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.cam-box{width:200px;height:200px;border:2px solid var(--gr);border-radius:12px;position:relative;box-shadow:0 0 0 9999px rgba(0,0,0,.5)}
+.cam-corner{position:absolute;width:20px;height:20px}
+.cc-tl{top:-2px;left:-2px;border-top:4px solid var(--gr);border-left:4px solid var(--gr);border-radius:8px 0 0 0}
+.cc-tr{top:-2px;right:-2px;border-top:4px solid var(--gr);border-right:4px solid var(--gr);border-radius:0 8px 0 0}
+.cc-bl{bottom:-2px;left:-2px;border-bottom:4px solid var(--gr);border-left:4px solid var(--gr);border-radius:0 0 0 8px}
+.cc-br{bottom:-2px;right:-2px;border-bottom:4px solid var(--gr);border-right:4px solid var(--gr);border-radius:0 0 8px 0}
+@keyframes scan2{0%{top:10%}100%{top:90%}}
+.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gr),transparent);animation:scan2 2s linear infinite}
+
+/* TOAST */
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-70px);background:var(--s3);border:1px solid var(--b2);border-radius:var(--r);padding:9px 16px;font-size:12px;font-weight:600;z-index:999;transition:transform .25s;white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:6px;max-width:90vw}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:rgba(22,163,74,.4);color:var(--gr)}
+#toast.bad{border-color:rgba(220,38,38,.4);color:var(--re)}
+#toast.inf{border-color:rgba(29,78,216,.4);color:var(--bl)}
+
+/* SYNC BADGE */
+#sync-badge{position:fixed;bottom:80px;right:12px;background:var(--s2);border:1px solid var(--b1);border-radius:20px;padding:4px 10px;font-size:10px;font-weight:600;z-index:89;display:none;gap:5px;align-items:center}
+#sync-badge.show{display:flex}
+#sync-badge.synced{color:var(--gr);border-color:rgba(22,163,74,.3)}
+#sync-badge.syncing{color:var(--am);border-color:rgba(217,119,6,.3)}
+#sync-badge.offline{color:var(--mt);border-color:var(--b1)}
+
+/* CUSTOMS */
+.csec{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);margin-bottom:8px;overflow:hidden}
+.csec-h{background:var(--s3);border-bottom:1px solid var(--b1);padding:8px 12px;font-size:10px;font-weight:700;color:var(--mt);text-transform:uppercase;letter-spacing:.06em}
+.csec-b{padding:12px}
+.warn{background:var(--ab);border:1px solid rgba(217,119,6,.25);border-radius:var(--r);padding:10px 12px;font-size:11px;color:var(--am);line-height:1.6;margin-bottom:12px}
+
+/* MISC */
+.div{height:1px;background:var(--b1);margin:12px 0}
+.row{display:flex;align-items:center}
+.jb{justify-content:space-between}
+.g8{gap:8px}.g12{gap:12px}
+.empty{text-align:center;padding:32px 14px}
+.empty-i{font-size:34px;margin-bottom:9px;opacity:.35}
+
+/* PRINT */
+@media print{
+  .no-print{display:none!important}
+  body{background:#fff;color:#000;font-family:Arial,sans-serif;font-size:9px}
+  .pm-head{text-align:center;border-bottom:2px solid #000;padding-bottom:7px;margin-bottom:9px}
+  .pm-title{font-size:14px;font-weight:bold}
+  .pm-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:9px;padding:6px;border:1px solid #ccc}
+  .pm-meta b{display:block;font-size:8px;text-transform:uppercase;color:#666}
+  table{width:100%;border-collapse:collapse;font-size:8px}
+  th{background:#eee;padding:4px 5px;border:1px solid #ccc;text-align:left;font-size:8px;text-transform:uppercase}
+  td{padding:3px 5px;border:1px solid #ddd;vertical-align:top}
+  tr:nth-child(even) td{background:#f9f9f9}
+  .pm-foot{margin-top:9px;font-size:8px;color:#555;border-top:1px solid #ccc;padding-top:6px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="sync-badge"></div>
+
+<!-- SCAN MODAL -->
+<div class="overlay" id="m-scan">
+  <div class="sheet">
+    <div class="shand"></div>
+    <div class="h3 mb8">Scan Passenger QR Code</div>
+    <p class="sub">Point the camera at the traveler's boarding pass QR, or enter their ID manually.</p>
+    <div class="cam-wrap" id="scan-cam-wrap" style="display:none">
+      <video id="scan-video" autoplay playsinline muted style="max-height:280px"></video>
+      <div class="cam-overlay">
+        <div class="cam-box">
+          <div class="cam-corner cc-tl"></div><div class="cam-corner cc-tr"></div>
+          <div class="cam-corner cc-bl"></div><div class="cam-corner cc-br"></div>
+          <div class="scan-line"></div>
+        </div>
+      </div>
+    </div>
+    <canvas id="scan-canvas" style="display:none"></canvas>
+    <div id="scan-status" class="f11 cm mb8" style="text-align:center"></div>
+    <div class="brow mb12">
+      <button class="btn gr full" id="start-cam-btn" onclick="startCamera()">📷 Open Camera</button>
+      <button class="btn gh full" id="stop-cam-btn" style="display:none" onclick="stopCamera()">⏹ Stop</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="flex:1;height:1px;background:var(--b1)"></div><span class="f10 cm">or enter manually</span><div style="flex:1;height:1px;background:var(--b1)"></div></div>
+    <div class="field">
+      <span class="lbl">Booking ID or Profile ID</span>
+      <input class="inp mono" id="scan-inp" placeholder="BKG-0001 or AFP-RW-2025-00001" autocorrect="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')doScanLookup()">
+    </div>
+    <div id="scan-quick"></div>
+    <div class="brow mt12">
+      <button class="btn gh full" onclick="closeScanModal()">Cancel</button>
+      <button class="btn bl full" onclick="doScanLookup()">Look Up →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   FIREBASE CONFIG
+   Replace with your Firebase project credentials.
+   Get these from: Firebase Console → Project Settings → Web App
+   Set to null to run in offline/localStorage mode only.
+══════════════════════════════════════════════ */
+var FIREBASE_CFG = {
+    apiKey: "AIzaSyBETvTahf6On0c41u0NOH1_TgHZ9UVPhZo",
+  authDomain: "afripass-a1a53.firebaseapp.com",
+  projectId: "afripass-a1a53",
+  storageBucket: "afripass-a1a53.firebasestorage.app",
+  messagingSenderId: "157868793533",
+  appId: "1:157868793533:web:3aab03a90d5af4c0df61d4",
+  measurementId: "G-G3VHS9VWS8"
+};
+
+/* ══════════════════════════════════════════════
+   FIREBASE INIT
+══════════════════════════════════════════════ */
+var DB_FIREBASE = null;
+function initFirebase() {
+  if (!FIREBASE_CFG) return;
+  try {
+    firebase.initializeApp(FIREBASE_CFG);
+    DB_FIREBASE = firebase.firestore();
+    showSync('synced', '☁ Connected');
+    console.log('Firebase connected');
+  } catch(e) {
+    console.warn('Firebase init failed:', e);
+    DB_FIREBASE = null;
+  }
+}
+
+function showSync(type, msg) {
+  var el = document.getElementById('sync-badge');
+  if (!el) return;
+  el.className = 'show ' + type;
+  el.innerHTML = msg;
+  if (type === 'synced') setTimeout(function(){ el.classList.remove('show'); }, 3000);
+}
+
+/* ══════════════════════════════════════════════
+   DATA LAYER — localStorage + optional Firebase sync
+══════════════════════════════════════════════ */
+var LS = {
+  get: function(k) { try { return JSON.parse(localStorage.getItem('afp_'+k)||'null'); } catch(e) { return null; } },
+  set: function(k, v) { try { localStorage.setItem('afp_'+k, JSON.stringify(v)); } catch(e) { toast('Storage full','bad'); } },
+  profiles: function() { return this.get('profiles') || {}; },
+  trips: function() { return this.get('trips') || {}; },
+  bookings: function() { return this.get('bookings') || []; },
+  session: function() { return this.get('session'); },
+  otp: function() { return localStorage.getItem('afp_otp') || ''; },
+  cnt: function() { return this.get('cnt') || {p:0, b:0}; },
+};
+
+/* Firebase sync helpers */
+function fbSet(collection, id, data) {
+  if (!DB_FIREBASE) return Promise.resolve();
+  return DB_FIREBASE.collection(collection).doc(id).set(data, {merge:true})
+    .then(function(){ showSync('synced','☁ Saved'); })
+    .catch(function(e){ console.warn('Firebase write failed:', e); showSync('offline','⚠ Offline'); });
+}
+
+function fbGet(collection, id) {
+  if (!DB_FIREBASE) return Promise.resolve(null);
+  return DB_FIREBASE.collection(collection).doc(id).get()
+    .then(function(doc){ return doc.exists ? doc.data() : null; })
+    .catch(function(){ return null; });
+}
+
+function fbGetAll(collection, whereField, whereOp, whereVal) {
+  if (!DB_FIREBASE) return Promise.resolve([]);
+  var q = DB_FIREBASE.collection(collection);
+  if (whereField) q = q.where(whereField, whereOp, whereVal);
+  return q.get().then(function(snap){ return snap.docs.map(function(d){ return d.data(); }); }).catch(function(){ return []; });
+}
+
+/* Main data operations */
+var DATA = {
+  saveProfile: function(p) {
+    var all = LS.profiles(); all[p.id] = p; LS.set('profiles', all);
+    fbSet('profiles', p.id, p);
+  },
+  saveTrip: function(t) {
+    var all = LS.trips(); all[t.tripId] = t; LS.set('trips', all);
+    fbSet('trips', t.tripId, t);
+  },
+  updateTrip: function(id, patch) {
+    var all = LS.trips();
+    if (all[id]) { Object.keys(patch).forEach(function(k){ all[id][k]=patch[k]; }); LS.set('trips', all); fbSet('trips', id, all[id]); }
+  },
+  saveBooking: function(b) {
+    var all = LS.bookings();
+    var idx = all.findIndex(function(x){ return x.bookingId===b.bookingId; });
+    if (idx>=0) all[idx]=b; else all.push(b);
+    LS.set('bookings', all);
+    fbSet('bookings', b.bookingId, b);
+  },
+  setSession: function(s) { LS.set('session', s); },
+  clearSession: function() { try { localStorage.removeItem('afp_session'); } catch(e){} },
+  setOTP: function(c) { try { localStorage.setItem('afp_otp', c); } catch(e){} },
+  nextPid: function() { var c=LS.cnt(); c.p++; LS.set('cnt',c); fbSet('counters','main',c); return 'AFP-RW-'+new Date().getFullYear()+'-'+String(c.p).padStart(5,'0'); },
+  nextBid: function() { var c=LS.cnt(); c.b++; LS.set('cnt',c); fbSet('counters','main',c); return 'BKG-'+String(c.b).padStart(4,'0'); },
+  profileById: function(id) { return LS.profiles()[id] || null; },
+  tripById: function(id) { return LS.trips()[id] || null; },
+  bookingById: function(id) { return LS.bookings().find(function(b){ return b.bookingId===id; }) || null; },
+  bookingsByProfile: function(pid) { return LS.bookings().filter(function(b){ return b.profileId===pid; }); },
+  bookingsByTrip: function(tid) { return LS.bookings().filter(function(b){ return b.tripId===tid; }); },
+  bookingByProfileTrip: function(pid,tid) { return LS.bookings().find(function(b){ return b.profileId===pid&&b.tripId===tid; })||null; },
+  openTrips: function() { return Object.values(LS.trips()).filter(function(t){ return t.status==='open'||t.status==='boarding'; }).sort(function(a,b){ return a.departureTs-b.departureTs; }); },
+  operatorTrips: function(name) { return Object.values(LS.trips()).filter(function(t){ return t.operatorName===name; }).sort(function(a,b){ return b.departureTs-a.departureTs; }); },
+  /* Sync all from Firebase */
+  syncFromFirebase: function(callback) {
+    if (!DB_FIREBASE) { if(callback) callback(); return; }
+    showSync('syncing','↻ Syncing...');
+    var promises = [
+      DB_FIREBASE.collection('profiles').get(),
+      DB_FIREBASE.collection('trips').get(),
+      DB_FIREBASE.collection('bookings').get()
+    ];
+    Promise.all(promises).then(function(results) {
+      var profiles={}, trips={}, bookings=[];
+      results[0].forEach(function(d){ profiles[d.id]=d.data(); });
+      results[1].forEach(function(d){ trips[d.id]=d.data(); });
+      results[2].forEach(function(d){ bookings.push(d.data()); });
+      LS.set('profiles', profiles);
+      LS.set('trips', trips);
+      LS.set('bookings', bookings);
+      showSync('synced','☁ Synced');
+      if(callback) callback();
+    }).catch(function(e){ console.warn('Sync failed:', e); showSync('offline','⚠ Sync failed'); if(callback) callback(); });
+  }
+};
+
+/* ══════════════════════════════════════════════
+   ROUTER — data views always re-render
+══════════════════════════════════════════════ */
+var VIEWS = {};
+var FRESH_VIEWS = ['t-home','o-dash','o-trip','t-find'];
+
+function reg(id, fn) { VIEWS[id] = fn; }
+
+function go(id, params) {
+  params = params || {};
+  if (FRESH_VIEWS.indexOf(id) >= 0) {
+    var old = document.getElementById('v-'+id);
+    if (old) old.remove();
+  }
+  document.querySelectorAll('.view').forEach(function(el){ el.classList.remove('on'); });
+  var el = document.getElementById('v-'+id);
+  if (el) {
+    el.classList.add('on');
+  } else {
+    el = document.createElement('div');
+    el.id = 'v-'+id; el.className = 'view on';
+    document.getElementById('app').appendChild(el);
+    if (VIEWS[id]) VIEWS[id](el, params);
+  }
+  window.scrollTo(0,0);
+}
+
+function rr(id, params) {
+  var old = document.getElementById('v-'+id);
+  if (old) old.remove();
+  go(id, params||{});
+}
+
+/* ══════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════ */
+var _tt;
+function toast(msg, type) {
+  type = type||'ok';
+  var el = document.getElementById('toast');
+  el.innerHTML = '<span>'+({ok:'✓',bad:'✕',inf:'ℹ'}[type]||'✓')+'</span><span>'+msg+'</span>';
+  el.className = 'show '+type;
+  clearTimeout(_tt);
+  _tt = setTimeout(function(){ el.classList.remove('show'); }, 3200);
+}
+
+function fd(ts) { return ts ? new Date(ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—'; }
+function ft(ts) { return ts ? new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : '—'; }
+function fdt(ts) { return ts ? fd(ts)+' '+ft(ts) : '—'; }
+function ts2ms(d,t) { return new Date(d+'T'+(t||'00:00')).getTime(); }
+function flag(n) { var m={Rwanda:'🇷🇼',Kenya:'🇰🇪',Uganda:'🇺🇬',Tanzania:'🇹🇿',Ethiopia:'🇪🇹',Nigeria:'🇳🇬',Ghana:'🇬🇭','South Africa':'🇿🇦',Senegal:'🇸🇳',Egypt:'🇪🇬',Morocco:'🇲🇦','DR Congo':'🇨🇩',Zambia:'🇿🇲',Zimbabwe:'🇿🇼',Burundi:'🇧🇮'}; return m[n]||'🌍'; }
+function docL(t) { return t==='national_id'?'National ID':t==='refugee_id'?'Refugee ID':'Passport'; }
+function stTag(s) { var c={confirmed:'tbl',boarded:'tgr',cancelled:'tre',open:'tgr',boarding:'tam',departed:'tbl',arrived:'tpu'}; return '<span class="tag '+(c[s]||'tam')+'">'+s+'</span>'; }
+function IR(k,v) { return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--b1);font-size:12px"><span class="cm">'+k+'</span><span class="fw6" style="text-align:right;max-width:55%;word-break:break-word">'+(v||'—')+'</span></div>'; }
+
+async function resizeImg(file) {
+  return new Promise(function(res) {
+    var r = new FileReader();
+    r.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var MAX=480, c=document.createElement('canvas'), w=img.width, h=img.height;
+        if(w>h){if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}}else{if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}}
+        c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        res(c.toDataURL('image/jpeg',.65));
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function makeQR(cid, data, size) {
+  var el = document.getElementById(cid);
+  if (!el) return;
+  el.innerHTML = '';
+  try { new QRCode(el,{text:JSON.stringify(data),width:size||160,height:size||160,colorDark:'#09100A',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); }
+  catch(e) { el.innerHTML='<div style="padding:12px;font-size:10px;color:var(--mt)">QR unavailable</div>'; }
+}
+
+/* ══════════════════════════════════════════════
+   DRAFT STATE
+══════════════════════════════════════════════ */
+var DR = { pro:{}, bk:{} };
+var _opType = 'bus';
+var _scanTripId = null;
+
+/* ══════════════════════════════════════════════
+   SPLASH
+══════════════════════════════════════════════ */
+reg('splash', function(el) {
+  var hp = Object.keys(LS.profiles()).length;
+  var extra = hp ? '<button class="btn gh full mt8" onclick="returnTo()">↩ Continue last session ('+hp+' profile'+(hp>1?'s':'')+')</button>' : '';
+  var fb = FIREBASE_CFG ? '<div class="f10 cm" style="margin-top:6px">☁ Firebase connected</div>' : '<div class="f10 cm" style="margin-top:6px">💾 Local storage mode · <a href="#" onclick="showFBHelp()" style="color:var(--bl)">Add Firebase →</a></div>';
+  el.innerHTML = '<div class="body fill">'
+    + '<div style="width:66px;height:66px;border-radius:18px;background:linear-gradient(135deg,var(--gr),var(--gd));display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:17px;box-shadow:0 12px 44px rgba(22,163,74,.22)">🌍</div>'
+    + '<div class="h1" style="font-size:24px">AfriPass</div>'
+    + '<div class="f10 cm" style="letter-spacing:.1em;text-transform:uppercase;margin-bottom:9px">Cross-Border Travel System</div>'
+    + '<div class="f12 cm" style="line-height:1.7;max-width:280px;margin-bottom:26px">Register your trip, declare your goods, and get cleared fast at every East African border.</div>'
+    + '<div style="width:100%;max-width:340px">'
+    + '<button class="btn gr full" style="padding:13px;margin-bottom:8px" onclick="go(\'t-login\')">🧳 Traveler — Register or Book a Trip</button>'
+    + '<button class="btn bl full" style="padding:13px" onclick="go(\'o-login\')">🚌 Operator — Trips &amp; Passenger Management</button>'
+    + extra
+    + '</div>'
+    + fb
+    + '</div>';
+});
+
+function returnTo() {
+  var s = LS.session();
+  if (!s) { go('splash'); return; }
+  if (s.role==='traveler' && DATA.profileById(s.profileId)) go('t-home');
+  else if (s.role==='operator' && s.operatorName) rr('o-dash');
+  else go('splash');
+}
+
+function showFBHelp() {
+  toast('Open this file in VS Code, find FIREBASE_CFG near line 1, and add your Firebase config.','inf');
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: LOGIN
+══════════════════════════════════════════════ */
+reg('t-login', function(el) {
+  DR.pro = {};
+  var opts = ['🇷🇼 Rwanda (+250)|+250','🇰🇪 Kenya (+254)|+254','🇺🇬 Uganda (+256)|+256','🇹🇿 Tanzania (+255)|+255','🇪🇹 Ethiopia (+251)|+251','🇳🇬 Nigeria (+234)|+234','🇬🇭 Ghana (+233)|+233','🇧🇮 Burundi (+257)|+257'];
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'splash\')">←</div><div class="nm">🌍</div><div><div class="nt">Traveler Sign In</div><div class="ns">AfriPass</div></div></div>'
+    + '<div class="body" style="padding-top:22px">'
+    + '<div class="h2">Enter your mobile number</div><p class="sub">We\'ll send a one-time code. No password required.</p>'
+    + '<div class="field"><span class="lbl">Country</span><select class="inp" id="l-cc">'+opts.map(function(o){var p=o.split('|');return '<option value="'+p[1]+'">'+p[0]+'</option>';}).join('')+'</select></div>'
+    + '<div class="field"><span class="lbl">Mobile Number</span><input class="inp" id="l-ph" type="tel" inputmode="tel" placeholder="7XX XXX XXX"><div class="emsg">Enter a valid phone number</div></div>'
+    + '<button class="btn gr full mt8" onclick="sendOTP()">Send Code →</button>'
+    + '<div class="div" style="margin:16px 0"></div>'
+    + '<button class="btn gh full" onclick="go(\'t-setup1\')">Create profile without phone →</button>'
+    + '</div>';
+});
+
+function sendOTP() {
+  var ph = document.getElementById('l-ph'), cc = document.getElementById('l-cc');
+  if (!ph.value.trim() || ph.value.trim().length < 7) { ph.closest('.field').classList.add('bad'); return; }
+  ph.closest('.field').classList.remove('bad');
+  DR.pro.phone = cc.value + ' ' + ph.value.trim();
+  var code = String(Math.floor(100000 + Math.random()*900000));
+  DATA.setOTP(code);
+  toast('OTP: ' + code + ' (demo mode)', 'inf');
+  go('t-otp');
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: OTP
+══════════════════════════════════════════════ */
+reg('t-otp', function(el) {
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'t-login\')">←</div><div class="nm">🌍</div><div class="nt">Verify Code</div></div>'
+    + '<div class="body" style="padding-top:22px">'
+    + '<div class="h2">Enter the 6-digit code</div>'
+    + '<p class="sub">Sent to <strong>'+(DR.pro.phone||'your number')+'</strong></p>'
+    + '<div class="card mb12" style="text-align:center;border-color:rgba(217,119,6,.3)">'
+    + '<div class="f10 cam" style="text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px">Demo Mode — Your OTP</div>'
+    + '<div class="mono" style="font-size:24px;font-weight:800;letter-spacing:.14em;color:var(--am)">'+LS.otp()+'</div></div>'
+    + '<div class="otprow">'+[1,2,3,4,5,6].map(function(i){ return '<input class="otpb" id="ot'+i+'" maxlength="1" type="tel" inputmode="numeric" oninput="otpIn(this,'+i+')" onkeydown="otpBk(event,'+i+')">'; }).join('')+'</div>'
+    + '<button class="btn gr full" onclick="checkOTP()">Verify →</button>'
+    + '<button class="btn gh full mt8" onclick="sendOTP()">Resend Code</button>'
+    + '</div>';
+  setTimeout(function(){ var e=document.getElementById('ot1'); if(e)e.focus(); }, 300);
+});
+function otpIn(inp, i) {
+  inp.value = inp.value.replace(/\D/g,'');
+  if (inp.value && i<6) { var n=document.getElementById('ot'+(i+1)); if(n)n.focus(); }
+  var v=[1,2,3,4,5,6].map(function(n){ var e=document.getElementById('ot'+n); return e?e.value:''; }).join('');
+  if (v.length===6) setTimeout(checkOTP, 120);
+}
+function otpBk(e,i) { if(e.key==='Backspace'&&!e.target.value&&i>1){var p=document.getElementById('ot'+(i-1));if(p)p.focus();} }
+function checkOTP() {
+  var v=[1,2,3,4,5,6].map(function(n){ var e=document.getElementById('ot'+n); return e?e.value:''; }).join('');
+  if (v !== LS.otp()) { toast('Incorrect code','bad'); return; }
+  var ex = Object.values(LS.profiles()).find(function(p){ return p.phone===DR.pro.phone; });
+  if (ex) { DATA.setSession({role:'traveler',profileId:ex.id}); toast('Welcome back, '+ex.firstName); go('t-home'); }
+  else { toast('Phone verified'); go('t-setup1'); }
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: SETUP 1 — Personal Details
+══════════════════════════════════════════════ */
+reg('t-setup1', function(el) {
+  var p = DR.pro;
+  var nats = 'Rwanda,Kenya,Uganda,Tanzania,Ethiopia,Nigeria,Ghana,South Africa,Senegal,Egypt,Morocco,DR Congo,Zambia,Zimbabwe,Burundi'.split(',');
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'t-login\')">←</div><div class="nm">🌍</div><div class="nt">Create Profile</div><div class="ne"><span class="tag tbl">1/2</span></div></div>'
+    + '<div class="body">'
+    + '<div class="steps"><div class="snode ac"><div class="sc ac">1</div><div class="sl">Details</div></div><div class="sline"></div><div class="snode"><div class="sc">2</div><div class="sl">Photos</div></div></div>'
+    + '<div class="h2">Personal Details</div><p class="sub">Enter exactly as on your travel document.</p>'
+    + '<div class="g2"><div class="field"><span class="lbl">First Name</span><input class="inp" id="fn" placeholder="As on document" value="'+(p.firstName||'')+'"><div class="emsg">Required</div></div>'
+    + '<div class="field"><span class="lbl">Last Name</span><input class="inp" id="ln" placeholder="As on document" value="'+(p.lastName||'')+'"><div class="emsg">Required</div></div></div>'
+    + '<div class="g2"><div class="field"><span class="lbl">Date of Birth</span><input class="inp" type="date" id="dob" value="'+(p.dob||'')+'"><div class="emsg">Required</div></div>'
+    + '<div class="field"><span class="lbl">Gender</span><select class="inp" id="gnd"><option value="">—</option><option value="Male"'+(p.gender==='Male'?' selected':'')+'>Male</option><option value="Female"'+(p.gender==='Female'?' selected':'')+'>Female</option><option value="Other"'+(p.gender==='Other'?' selected':'')+'>Other</option></select></div></div>'
+    + '<div class="field"><span class="lbl">Nationality</span><select class="inp" id="nat">'+nats.map(function(n){ return '<option value="'+n+'"'+(p.nationality===n?' selected':'')+'>'+flag(n)+' '+n+'</option>'; }).join('')+'</select></div>'
+    + '<div class="g2"><div class="field"><span class="lbl">Phone</span><input class="inp" id="ph" type="tel" placeholder="+250 7XX XXX" value="'+(p.phone||'')+'"><div class="emsg">Required</div></div>'
+    + '<div class="field"><span class="lbl">Email (optional)</span><input class="inp" id="em" type="email" placeholder="you@mail.com" value="'+(p.email||'')+'"></div></div>'
+    + '<div class="card mb12"><div class="lbl mb8 cbl">Travel Document</div>'
+    + '<div class="field"><span class="lbl">Type</span><div style="display:flex;gap:6px">'
+    + ['passport','national_id','refugee_id'].map(function(t,i){ var labels=['🛂 Passport','🪪 National ID','📄 Refugee']; return '<button class="btn sm '+((p.docType||'passport')===t?'gr':'gh')+'" id="dt-'+t+'" onclick="setDT(\''+t+'\')">'+labels[i]+'</button>'; }).join('')
+    + '</div></div>'
+    + '<div class="g2"><div class="field"><span class="lbl">Document Number</span><input class="inp mono" id="docn" autocorrect="off" autocapitalize="characters" placeholder="PC 1234567" value="'+(p.docNumber||'')+'" oninput="this.value=this.value.toUpperCase()"><div class="emsg">Required</div></div>'
+    + '<div class="field"><span class="lbl">Expiry Date</span><input class="inp" type="date" id="docexp" value="'+(p.docExpiry||'')+'"><div class="emsg">Required</div></div></div></div>'
+    + '<button class="btn gr full" onclick="saveSetup1()">Continue → Photos</button></div>';
+  if (!DR.pro.docType) DR.pro.docType = 'passport';
+});
+
+function setDT(t) {
+  DR.pro.docType = t;
+  ['passport','national_id','refugee_id'].forEach(function(x){ var b=document.getElementById('dt-'+x); if(b)b.className='btn sm '+(x===t?'gr':'gh'); });
+}
+
+function saveSetup1() {
+  var chk = [{id:'fn',r:function(v){return v.trim().length>=2;},m:'Min 2 chars'},{id:'ln',r:function(v){return v.trim().length>=2;},m:'Min 2 chars'},{id:'dob',r:function(v){return v.length>0;},m:'Required'},{id:'ph',r:function(v){return v.trim().length>=7;},m:'Required'},{id:'docn',r:function(v){return v.trim().length>=5;},m:'Min 5 chars'},{id:'docexp',r:function(v){return v.length>0;},m:'Required'}];
+  var ok=true;
+  chk.forEach(function(c){ var e=document.getElementById(c.id); if(!e)return; var f=e.closest('.field'),em=f&&f.querySelector('.emsg'); if(!c.r(e.value)){if(f)f.classList.add('bad');if(em)em.textContent=c.m;ok=false;}else{if(f)f.classList.remove('bad');} });
+  if(!ok) return;
+  Object.assign(DR.pro, { firstName:document.getElementById('fn').value.trim(), lastName:document.getElementById('ln').value.trim(), dob:document.getElementById('dob').value, gender:document.getElementById('gnd').value, nationality:document.getElementById('nat').value, phone:document.getElementById('ph').value.trim(), email:document.getElementById('em').value.trim(), docNumber:document.getElementById('docn').value.trim().toUpperCase(), docExpiry:document.getElementById('docexp').value });
+  var old=document.getElementById('v-t-setup2'); if(old)old.remove();
+  go('t-setup2');
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: SETUP 2 — Photos
+══════════════════════════════════════════════ */
+reg('t-setup2', function(el) {
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'t-setup1\')">←</div><div class="nm">🌍</div><div class="nt">Identity Photos</div><div class="ne"><span class="tag tbl">2/2</span></div></div>'
+    + '<div class="body">'
+    + '<div class="steps"><div class="snode"><div class="sc dn">✓</div><div class="sl">Details</div></div><div class="sline dn"></div><div class="snode ac"><div class="sc ac">2</div><div class="sl">Photos</div></div></div>'
+    + '<div class="h2">Identity Photos</div>'
+    + '<p class="sub">A selfie and a photo of your document. On mobile, tap to open the camera directly.</p>'
+    + '<div class="card mb12" style="padding:10px;border-color:rgba(29,78,216,.2)"><div class="f11 cbl" style="line-height:1.6">📱 Mobile: tap → camera opens · 💻 Desktop: tap → file picker</div></div>'
+    + '<div class="field"><span class="lbl">Selfie — clear photo of your face</span>'
+    + '<label class="pslot" id="sl-s" style="height:150px" for="fi-s">'
+    + '<input type="file" accept="image/*" capture="user" id="fi-s" onchange="handlePhoto(this,\'s\')">'
+    + '<div class="pslot-in" id="pin-s"><div style="font-size:26px">🤳</div><div class="f12 cm">Tap to take selfie</div><div class="f10" style="color:var(--ft)">Face visible · Good lighting</div></div>'
+    + '<img class="pslot-img" id="pimg-s"></label></div>'
+    + '<div class="field"><span class="lbl">Document — photo of your '+docL(DR.pro.docType||'passport')+'</span>'
+    + '<label class="pslot" id="sl-d" style="height:150px" for="fi-d">'
+    + '<input type="file" accept="image/*" capture="environment" id="fi-d" onchange="handlePhoto(this,\'d\')">'
+    + '<div class="pslot-in" id="pin-d"><div style="font-size:26px">📄</div><div class="f12 cm">Tap to photograph document</div><div class="f10" style="color:var(--ft)">All corners visible · No glare</div></div>'
+    + '<img class="pslot-img" id="pimg-d"></label></div>'
+    + '<button class="btn gr full" id="fin-btn" onclick="finishPro(false)" disabled>Complete Profile →</button>'
+    + '<button class="btn gh full mt8" onclick="finishPro(true)">Skip photos for now →</button>'
+    + '</div>';
+});
+
+async function handlePhoto(input, type) {
+  if (!input.files||!input.files[0]) return;
+  try {
+    var url = await resizeImg(input.files[0]);
+    if (type==='s') { DR.pro.selfieUrl=url; var img=document.getElementById('pimg-s'),inner=document.getElementById('pin-s'),slot=document.getElementById('sl-s'); if(img){img.src=url;img.className='pslot-img show';} if(inner)inner.style.display='none'; if(slot)slot.classList.add('has'); }
+    else { DR.pro.idPhotoUrl=url; var img2=document.getElementById('pimg-d'),inner2=document.getElementById('pin-d'),slot2=document.getElementById('sl-d'); if(img2){img2.src=url;img2.className='pslot-img show';} if(inner2)inner2.style.display='none'; if(slot2)slot2.classList.add('has'); }
+    var btn=document.getElementById('fin-btn'); if(btn)btn.disabled=!(DR.pro.selfieUrl&&DR.pro.idPhotoUrl);
+  } catch(e) { toast('Photo error: '+e.message,'bad'); }
+}
+
+function finishPro(skip) {
+  var id = DATA.nextPid();
+  var prof = { id:id, createdAt:Date.now() };
+  Object.keys(DR.pro).forEach(function(k){ prof[k]=DR.pro[k]; });
+  if (skip) { delete prof.selfieUrl; delete prof.idPhotoUrl; }
+  DATA.saveProfile(prof);
+  DATA.setSession({ role:'traveler', profileId:id });
+  toast('Profile created: '+id);
+  go('t-home');
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: HOME — always re-renders via FRESH_VIEWS
+══════════════════════════════════════════════ */
+reg('t-home', function(el) {
+  var sess = LS.session();
+  if (!sess||!sess.profileId) { go('t-login'); return; }
+  var prof = DATA.profileById(sess.profileId);
+  if (!prof) { go('t-login'); return; }
+  var bookings = DATA.bookingsByProfile(prof.id);
+
+  var bkHTML = '';
+  if (bookings.length === 0) {
+    bkHTML = '<div class="empty"><div class="empty-i">🎟</div><div class="f12 cm">No trips booked yet.<br>Tap below to find a trip.</div></div>';
+  } else {
+    for (var i=0; i<bookings.length; i++) {
+      var bk = bookings[i], trip = DATA.tripById(bk.tripId);
+      if (!trip) continue;
+      bkHTML += '<div class="tc" onclick="go(\'t-pass\',{bookingId:\''+bk.bookingId+'\'})">';
+      bkHTML += '<div class="row jb mb8"><span class="plate">'+trip.busPlate+'</span>'+stTag(bk.status)+'</div>';
+      bkHTML += '<div class="fw7 f13">'+trip.origin+' → '+trip.destination+'</div>';
+      bkHTML += '<div class="f11 cm">'+fdt(trip.departureTs)+' · Seat <strong>'+bk.seatNumber+'</strong></div>';
+      bkHTML += '<div class="f11 cm">Ticket: <span class="mono">'+bk.ticketId+'</span> · <span class="mono">'+bk.bookingId+'</span></div></div>';
+    }
+  }
+
+  var avt = prof.selfieUrl ? '<img src="'+prof.selfieUrl+'" style="width:100%;height:100%;object-fit:cover">' : '<span style="font-size:18px">👤</span>';
+  var photoBadge = (prof.selfieUrl&&prof.idPhotoUrl) ? '<span class="tag tgr">Photos ✓</span>' : '<span class="tag tam">Photos missing</span>';
+
+  el.innerHTML = '<div class="nav"><div class="nm">🌍</div>'
+    + '<div style="flex:1;min-width:0"><div class="nt">'+prof.firstName+' '+prof.lastName+'</div><div class="ns">'+prof.id+'</div></div>'
+    + '<div class="ne"><button class="btn gh xs" onclick="go(\'t-profile\')">Profile</button>'
+    + '<button class="btn xs" style="background:transparent;border:1px solid var(--b1);color:var(--mt)" onclick="tOut()">Out</button></div></div>'
+    + '<div class="body">'
+    + '<div class="card ge mb14">'
+    + '<div class="row g12"><div style="width:46px;height:46px;border-radius:10px;overflow:hidden;background:var(--s1);border:2px solid var(--gr);flex-shrink:0;display:flex;align-items:center;justify-content:center">'+avt+'</div>'
+    + '<div style="flex:1"><div class="fw7">'+prof.firstName+' '+prof.lastName+'</div>'
+    + '<div class="f11 cm">'+flag(prof.nationality)+' '+prof.nationality+' · '+docL(prof.docType)+': <span class="mono">'+prof.docNumber+'</span></div>'
+    + '<div style="margin-top:5px">'+photoBadge+'</div></div></div></div>'
+    + '<button class="btn gr full" style="padding:13px;margin-bottom:14px" onclick="go(\'t-find\')">🚌 Book a New Trip</button>'
+    + '<div class="row jb mb8"><div class="h3">My Trips ('+bookings.length+')</div></div>'
+    + bkHTML + '</div>';
+});
+
+function tOut() { DATA.clearSession(); DR={pro:{},bk:{}}; document.querySelectorAll('[id^=v-]').forEach(function(e){e.remove();}); go('splash'); }
+
+/* ══════════════════════════════════════════════
+   TRAVELER: PROFILE VIEW
+══════════════════════════════════════════════ */
+reg('t-profile', function(el) {
+  var sess=LS.session(), prof=DATA.profileById(sess?sess.profileId:null);
+  if(!prof){go('t-home');return;}
+  var idImg = prof.idPhotoUrl ? '<div class="field"><span class="lbl">Document Photo</span><img src="'+prof.idPhotoUrl+'" style="width:100%;border-radius:var(--r2);border:1px solid var(--b1)"></div>' : '';
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'t-home\')">←</div><div class="nm">🌍</div><div class="nt">My Profile</div></div>'
+    + '<div class="body"><div style="text-align:center;margin-bottom:18px">'
+    + '<div style="width:74px;height:74px;border-radius:16px;overflow:hidden;background:var(--s1);border:3px solid var(--gr);margin:0 auto 9px;display:flex;align-items:center;justify-content:center">'+(prof.selfieUrl?'<img src="'+prof.selfieUrl+'" style="width:100%;height:100%;object-fit:cover">':'<span style="font-size:30px">👤</span>')+'</div>'
+    + '<div class="fw8" style="font-size:16px">'+prof.firstName+' '+prof.lastName+'</div>'
+    + '<div class="mono f11 cm">'+prof.id+'</div></div>'
+    + '<div class="card ge mb8">'+IR('Full Name',prof.firstName+' '+prof.lastName)+IR('Date of Birth',prof.dob)+IR('Gender',prof.gender)+IR('Nationality',flag(prof.nationality)+' '+prof.nationality)+IR('Phone',prof.phone)+IR('Email',prof.email)+'</div>'
+    + '<div class="card mb8"><div class="lbl mb8">Travel Document</div>'+IR('Type',docL(prof.docType))+IR('Number',prof.docNumber)+IR('Expiry',prof.docExpiry)+'</div>'
+    + idImg
+    + '<button class="btn gh full mt8" onclick="go(\'t-setup1\')">Edit Details</button></div>';
+});
+
+/* ══════════════════════════════════════════════
+   TRAVELER: FIND TRIP — always fresh
+══════════════════════════════════════════════ */
+reg('t-find', function(el) {
+  renderFindTrip(el, '');
+});
+
+function renderFindTrip(el, q) {
+  var trips = DATA.openTrips().filter(function(t){ return !q || t.busPlate.replace(/\s/g,'').toUpperCase().includes(q.replace(/\s/g,'').toUpperCase()) || t.origin.toLowerCase().includes(q.toLowerCase()) || t.destination.toLowerCase().includes(q.toLowerCase()); });
+  var listHTML = '';
+  if (trips.length === 0) {
+    listHTML = '<div class="empty"><div class="empty-i">🚌</div><div class="f12 cm">No trips found'+(q?' for "'+q+'"':' · Ask your operator to create a trip.')+'</div></div>';
+  } else {
+    for (var i=0; i<trips.length; i++) {
+      var t=trips[i], bkd=DATA.bookingsByTrip(t.tripId).length, pct=Math.round(bkd/t.capacity*100);
+      var bc = pct>85?'var(--re)':pct>60?'var(--am)':'var(--gr)';
+      listHTML += '<div class="tc" onclick="selectTrip(\''+t.tripId+'\')"><div class="row jb mb8"><div><span class="plate">'+t.busPlate+'</span><span class="f11 cm" style="margin-left:7px">'+t.operatorName+'</span></div>'+stTag(t.status)+'</div>';
+      listHTML += '<div class="fw7 f13 mb4">'+t.origin+' → '+t.destination+'</div>';
+      if(t.borderCrossing) listHTML += '<div class="f11 cm mb8">📍 '+t.borderCrossing+'</div>';
+      listHTML += '<div class="row" style="gap:12px;font-size:11px;color:var(--mt);margin-bottom:7px"><span>🕐 <strong style="color:var(--tx)">'+fdt(t.departureTs)+'</strong></span><span>🏁 <strong style="color:var(--tx)">'+fdt(t.etaTs)+'</strong></span></div>';
+      listHTML += '<div class="row g8"><div style="flex:1;height:3px;background:var(--b1);border-radius:2px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+bc+';border-radius:2px"></div></div><span class="f10 cm">'+bkd+'/'+t.capacity+'</span></div>';
+      if(t.description) listHTML += '<div class="f10 cm" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--b1)">'+t.description+'</div>';
+      listHTML += '</div>';
+    }
+  }
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'t-home\')">←</div><div class="nm">🌍</div><div><div class="nt">Find a Trip</div><div class="ns">Browse departures</div></div></div>'
+    + '<div class="body"><div class="card mb12" style="padding:10px;border-color:rgba(29,78,216,.2)">'
+    + '<span class="lbl" style="margin-bottom:5px">Search by plate, origin or destination</span>'
+    + '<input class="inp" id="trip-q" placeholder="e.g. RAB 123 A or Nairobi" value="'+(q||'')+'" oninput="filterTrips(this.value)"></div>'
+    + '<div class="row jb mb8"><div class="h3">Available Trips</div><span class="tag tbl" id="tc">'+trips.length+' trips</span></div>'
+    + '<div id="trip-list">'+listHTML+'</div></div>';
+}
+
+function filterTrips(q) {
+  var el = document.getElementById('v-t-find');
+  if (el) renderFindTrip(el, q);
+}
+
+function selectTrip(id) {
+  var trip=DATA.tripById(id);
+  if(!trip){toast('Trip not found','bad');return;}
+  if(DATA.bookingsByTrip(id).length>=trip.capacity){toast('This trip is full','bad');return;}
+  DR.bk = { tripId:id, tripSnap:JSON.parse(JSON.stringify(trip)) };
+  var old=document.getElementById('v-t-book1'); if(old)old.remove();
+  go('t-book1');
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: BOOK STEP 1 — Seat & Border Info
+══════════════════════════════════════════════ */
+reg('t-book1', function(el) {
+  var bk=DR.bk, trip=bk.tripSnap;
+  if(!trip){go('t-find');return;}
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'t-find\')">←</div><div class="nm">🌍</div><div><div class="nt">Book Trip</div><div class="ns">Step 1 of 3 — Seat &amp; Border</div></div></div>'
+    + '<div class="body">'
+    + '<div class="steps"><div class="snode ac"><div class="sc ac">1</div><div class="sl">Seat</div></div><div class="sline"></div><div class="snode"><div class="sc">2</div><div class="sl">Customs</div></div><div class="sline"></div><div class="snode"><div class="sc">3</div><div class="sl">Confirm</div></div></div>'
+    + '<div class="card ae mb12"><div class="row jb mb8"><span class="plate">'+trip.busPlate+'</span><span class="tag tgr">'+trip.origin+' → '+trip.destination+'</span></div>'
+    + '<div class="f12 cm">🕐 '+fdt(trip.departureTs)+' · 🏁 ETA '+fdt(trip.etaTs)+'</div>'
+    + (trip.borderCrossing?'<div class="f12 cm">📍 '+trip.borderCrossing+'</div>':'')+'</div>'
+    + '<div class="field"><span class="lbl">Your Physical Ticket ID</span><input class="inp mono" id="bk-t" placeholder="e.g. VE-2025-0453" value="'+(bk.ticketId||'')+'" autocorrect="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"><div class="emsg">Enter the ticket number from your paper ticket</div><div class="f10 cm mt8">The reference printed on your ticket or sent by the operator.</div></div>'
+    + '<div class="g2"><div class="field"><span class="lbl">Seat Number</span><input class="inp mono" id="bk-s" placeholder="e.g. 14A" value="'+(bk.seatNumber||'')+'" autocorrect="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"><div class="emsg">Required</div></div>'
+    + '<div class="field"><span class="lbl">Class</span><select class="inp" id="bk-cl"><option value="economy">Economy</option><option value="business">Business</option><option value="vip">VIP</option></select></div></div>'
+    + '<div class="card mb12"><div class="lbl mb8 cbl">Border &amp; Immigration</div>'
+    + '<div class="field"><span class="lbl">Purpose of Travel</span><select class="inp" id="bk-pur"><option value="business">💼 Business</option><option value="tourism">🏖 Tourism</option><option value="family">👨‍👩‍👧 Family Visit</option><option value="education">🎓 Education</option><option value="medical">🏥 Medical</option><option value="trade">📦 Trade / Commerce</option><option value="transit">🔄 Transit</option><option value="official">🏛 Official</option></select></div>'
+    + '<div class="g2"><div class="field"><span class="lbl">Length of Stay</span><input class="inp" id="bk-st" placeholder="e.g. 5 days" value="'+(bk.lengthOfStay||'')+'"></div>'
+    + '<div class="field"><span class="lbl">Destination City</span><input class="inp" id="bk-dc" placeholder="e.g. Nairobi" value="'+(bk.destinationCity||trip.destination||'')+'"></div></div>'
+    + '<div class="field"><span class="lbl">Accommodation Address</span><input class="inp" id="bk-ac" placeholder="Hotel / host address" value="'+(bk.accommodationAddress||'')+'"></div></div>'
+    + '<div class="card mb12"><div class="lbl mb8 cbl">Visa Information</div>'
+    + '<div class="field"><span class="lbl">Visa Type</span><select class="inp" id="bk-vt" onchange="toggleVisa()"><option value="none">No visa required (EAC)</option><option value="tourist">Tourist Visa</option><option value="business">Business Visa</option><option value="student">Student Visa</option><option value="transit">Transit Visa</option><option value="work">Work Permit</option><option value="arrival">Visa on Arrival</option></select></div>'
+    + '<div id="vd" style="display:none"><div class="g2"><div class="field"><span class="lbl">Visa Number</span><input class="inp mono" id="bk-vn" value="'+(bk.visaNumber||'')+'"></div><div class="field"><span class="lbl">Visa Expiry</span><input class="inp" type="date" id="bk-ve" value="'+(bk.visaExpiry||'')+'"></div></div></div></div>'
+    + '<button class="btn gr full" onclick="saveBook1()">Continue → Customs Declaration</button></div>';
+  if(bk.purposeOfTravel){var pe=document.getElementById('bk-pur');if(pe)pe.value=bk.purposeOfTravel;}
+  if(bk.visaType&&bk.visaType!=='none'){var ve=document.getElementById('bk-vt');if(ve){ve.value=bk.visaType;toggleVisa();}}
+});
+
+function toggleVisa() { var s=document.getElementById('bk-vt'),d=document.getElementById('vd'); if(s&&d)d.style.display=s.value==='none'?'none':'block'; }
+
+function saveBook1() {
+  var t=document.getElementById('bk-t'),s=document.getElementById('bk-s'); var ok=true;
+  if(!t.value.trim()){t.closest('.field').classList.add('bad');ok=false;}else t.closest('.field').classList.remove('bad');
+  if(!s.value.trim()){s.closest('.field').classList.add('bad');ok=false;}else s.closest('.field').classList.remove('bad');
+  if(!ok)return;
+  var vt=document.getElementById('bk-vt');
+  Object.assign(DR.bk,{ticketId:t.value.trim(),seatNumber:s.value.trim(),seatClass:document.getElementById('bk-cl').value,purposeOfTravel:document.getElementById('bk-pur').value,lengthOfStay:document.getElementById('bk-st').value,destinationCity:document.getElementById('bk-dc').value,accommodationAddress:document.getElementById('bk-ac').value,visaType:vt?vt.value:'none',visaNumber:(document.getElementById('bk-vn')||{}).value||'',visaExpiry:(document.getElementById('bk-ve')||{}).value||''});
+  var old=document.getElementById('v-t-book2');if(old)old.remove();
+  go('t-book2');
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: BOOK STEP 2 — Customs
+══════════════════════════════════════════════ */
+reg('t-book2', function(el) {
+  var bk=DR.bk;
+  var html = '<div class="nav"><div class="nb" onclick="go(\'t-book1\')">←</div><div class="nm">🌍</div><div><div class="nt">Customs Declaration</div><div class="ns">Step 2 of 3</div></div></div>'
+    + '<div class="body">'
+    + '<div class="steps"><div class="snode"><div class="sc dn">✓</div><div class="sl">Seat</div></div><div class="sline dn"></div><div class="snode ac"><div class="sc ac">2</div><div class="sl">Customs</div></div><div class="sline"></div><div class="snode"><div class="sc">3</div><div class="sl">Confirm</div></div></div>'
+    + '<div class="warn">⚠ Legally binding declaration. False information is a criminal offence under the EAC Customs Management Act.</div>';
+
+  var sections = [
+    { title:'A — Currency & Financial Instruments', items:[
+      {k:'hasCash',l:'Carrying currency over USD 10,000?',s:'Cash, cheques, negotiable instruments',d:'cash-d'}
+    ], extra:'<div id="cash-d" style="display:'+(bk.hasCash?'block':'none')+';margin-top:8px"><div class="g3"><div class="field" style="grid-column:span 2"><span class="lbl">Amount</span><input class="inp" id="cash-amt" type="number" placeholder="0.00" value="'+(bk.cashAmt||'')+'"></div><div class="field"><span class="lbl">Currency</span><select class="inp" id="cash-cur"><option>USD</option><option>RWF</option><option>KES</option><option>UGX</option><option>EUR</option><option>GBP</option></select></div></div></div>'},
+    { title:'B — Commercial Goods', items:[
+      {k:'hasGoods',l:'Goods for commercial purpose or exceeding personal allowance?',s:'Items for sale, samples, gifts above duty-free',d:'goods-d'}
+    ], extra:'<div id="goods-d" style="display:'+(bk.hasGoods?'block':'none')+';margin-top:8px"><div class="field"><span class="lbl">Description &amp; quantities</span><textarea class="inp" id="goods-desc" placeholder="List each item, quantity and approximate value">'+(bk.goodsDesc||'')+'</textarea></div><div class="g2"><div class="field"><span class="lbl">Total declared value</span><input class="inp" id="goods-val" type="number" value="'+(bk.goodsVal||'')+'"></div><div class="field"><span class="lbl">Currency</span><select class="inp" id="goods-cur"><option>USD</option><option>RWF</option><option>KES</option></select></div></div></div>'},
+    { title:'C — Restricted & Controlled Items', items:[
+      {k:'hasMeds',l:'Prescription medication or controlled substances?',s:'Must carry valid prescription',d:'meds-d'},
+      {k:'hasPlants',l:'Plants, seeds, soil or biological materials?',s:'Phytosanitary regulations apply',d:null},
+      {k:'hasAnimals',l:'Live animals or animal products?',s:'Veterinary certificates required',d:null},
+      {k:'hasWeapons',l:'Firearms, weapons or ammunition?',s:'Valid permit required — must declare',d:'wpn-d'}
+    ], extra:'<div id="meds-d" style="display:'+(bk.hasMeds?'block':'none')+';margin-top:8px"><div class="field"><span class="lbl">Medication name, quantity, prescribing doctor</span><textarea class="inp" id="meds-desc">'+(bk.medsDesc||'')+'</textarea></div></div><div id="wpn-d" style="display:'+(bk.hasWeapons?'block':'none')+';margin-top:8px"><div class="field"><span class="lbl">Type, serial number, permit number</span><textarea class="inp" id="wpn-desc">'+(bk.wpnDesc||'')+'</textarea></div></div>'},
+    { title:'D — High-Value Electronics', items:[
+      {k:'hasElec',l:'Electronics or equipment valued over USD 500?',s:'Laptops, cameras, professional equipment',d:'elec-d'}
+    ], extra:'<div id="elec-d" style="display:'+(bk.hasElec?'block':'none')+';margin-top:8px"><div class="field"><span class="lbl">Items with serial numbers and values</span><textarea class="inp" id="elec-desc" placeholder="MacBook Pro SN:XX $2000, Canon R5 SN:YY $3500">'+(bk.elecDesc||'')+'</textarea></div></div>'}
+  ];
+
+  sections.forEach(function(sec) {
+    html += '<div class="csec"><div class="csec-h">'+sec.title+'</div><div class="csec-b">';
+    sec.items.forEach(function(item) {
+      var on = !!bk[item.k];
+      html += '<div class="tog'+(on?' on':'')+'" id="tog-'+item.k+'" onclick="togCust(\''+item.k+'\','+(item.d?'\''+item.d+'\'':'null')+')">';
+      html += '<div class="tog-i"><div class="tog-l">'+item.l+'</div><div class="tog-s">'+item.s+'</div></div>';
+      html += '<div class="sw"></div></div>';
+    });
+    html += sec.extra || '';
+    html += '</div></div>';
+  });
+
+  html += '<div class="field"><span class="lbl">Any other items to declare?</span><textarea class="inp" id="other" placeholder="Any goods or documents not covered above" style="min-height:60px">'+(bk.otherItems||'')+'</textarea></div>';
+  html += '<div class="card mb14" style="padding:10px;background:var(--rb);border-color:rgba(220,38,38,.2)"><div class="f11 cre" style="line-height:1.6"><strong>Declaration:</strong> I confirm all information is true and correct. False declarations are a criminal offence.</div></div>';
+  html += '<button class="btn gr full" onclick="saveBook2()">Continue → Review &amp; Confirm</button></div>';
+  el.innerHTML = html;
+});
+
+function togCust(k, detId) {
+  DR.bk[k] = !DR.bk[k];
+  var tog=document.getElementById('tog-'+k); if(tog)tog.classList.toggle('on',DR.bk[k]);
+  if(detId){var d=document.getElementById(detId);if(d)d.style.display=DR.bk[k]?'block':'none';}
+}
+
+function saveBook2() {
+  function gv(id) { var e=document.getElementById(id); return e?e.value:''; }
+  Object.assign(DR.bk,{cashAmt:gv('cash-amt'),cashCur:gv('cash-cur'),goodsDesc:gv('goods-desc'),goodsVal:gv('goods-val'),goodsCur:gv('goods-cur'),medsDesc:gv('meds-desc'),wpnDesc:gv('wpn-desc'),elecDesc:gv('elec-desc'),otherItems:gv('other')});
+  var old=document.getElementById('v-t-book3');if(old)old.remove();
+  go('t-book3');
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: BOOK STEP 3 — Review & Confirm
+══════════════════════════════════════════════ */
+reg('t-book3', function(el) {
+  var bk=DR.bk, trip=bk.tripSnap, sess=LS.session(), prof=DATA.profileById(sess?sess.profileId:null);
+  var flags=[];
+  if(bk.hasCash)flags.push('<span class="tag tam">Cash</span>');
+  if(bk.hasGoods)flags.push('<span class="tag tam">Goods</span>');
+  if(bk.hasMeds)flags.push('<span class="tag tbl">Meds</span>');
+  if(bk.hasWeapons)flags.push('<span class="tag tre">Weapons</span>');
+  if(bk.hasElec)flags.push('<span class="tag tpu">Electronics</span>');
+
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'t-book2\')">←</div><div class="nm">🌍</div><div><div class="nt">Confirm Booking</div><div class="ns">Step 3 of 3</div></div></div>'
+    + '<div class="body">'
+    + '<div class="steps"><div class="snode"><div class="sc dn">✓</div><div class="sl">Seat</div></div><div class="sline dn"></div><div class="snode"><div class="sc dn">✓</div><div class="sl">Customs</div></div><div class="sline dn"></div><div class="snode ac"><div class="sc ac">3</div><div class="sl">Confirm</div></div></div>'
+    + '<div class="card ge mb10"><div class="fw7 f13 mb8">'+(trip?trip.origin+' → '+trip.destination:'')+'</div>'
+    + '<div class="row" style="gap:7px;flex-wrap:wrap"><span class="plate">'+(trip?trip.busPlate:'')+'</span><span class="f11 cm">'+fdt(trip?trip.departureTs:0)+'</span><span class="tag tbl">Seat '+bk.seatNumber+'</span><span class="mono f10 cm">'+bk.ticketId+'</span></div></div>'
+    + '<div class="card mb10"><div class="lbl mb8">Traveler</div><div class="row g12">'
+    + '<div style="width:38px;height:38px;border-radius:8px;overflow:hidden;background:var(--s1);flex-shrink:0;display:flex;align-items:center;justify-content:center">'+(prof&&prof.selfieUrl?'<img src="'+prof.selfieUrl+'" style="width:100%;height:100%;object-fit:cover">'  :'<span style="font-size:16px">👤</span>')+'</div>'
+    + '<div><div class="fw7 f13">'+(prof?prof.firstName+' '+prof.lastName:'—')+'</div><div class="f11 cm">'+(prof?docL(prof.docType)+': '+prof.docNumber:'')+'</div></div></div></div>'
+    + '<div class="card mb10"><div class="lbl mb8">Declaration Summary</div>'
+    + IR('Purpose',bk.purposeOfTravel)+IR('Stay',bk.lengthOfStay)+IR('Accommodation',bk.accommodationAddress)+IR('Visa',bk.visaType==='none'?'Not required':bk.visaType+(bk.visaNumber?' — '+bk.visaNumber:''))+IR('Customs',flags.length?flags.join(' '):'All clear')+'</div>'
+    + '<div class="card mb14" style="padding:10px;background:var(--rb);border-color:rgba(220,38,38,.2)"><div class="f11 cre" style="line-height:1.6">By confirming, I declare all information is true and correct.</div></div>'
+    + '<button class="btn gr full" id="cbtn" onclick="confirmBooking()">✓ Confirm &amp; Get Boarding Pass</button>'
+    + '<button class="btn gh full mt8" onclick="go(\'t-book2\')">← Edit Declaration</button></div>';
+});
+
+function confirmBooking() {
+  var btn=document.getElementById('cbtn'); if(btn){btn.disabled=true;btn.textContent='Processing...';}
+  var sess=LS.session(), prof=DATA.profileById(sess?sess.profileId:null), bk=DR.bk;
+  var bid=DATA.nextBid();
+  var booking = { bookingId:bid, profileId:prof.id, status:'confirmed', bookedAt:Date.now(),
+    profileSnapshot:{ firstName:prof.firstName, lastName:prof.lastName, nationality:prof.nationality, docType:prof.docType, docNumber:prof.docNumber, docExpiry:prof.docExpiry, selfieUrl:prof.selfieUrl||null, idPhotoUrl:prof.idPhotoUrl||null, phone:prof.phone, dob:prof.dob, gender:prof.gender } };
+  Object.keys(bk).forEach(function(k){ booking[k]=bk[k]; });
+  DATA.saveBooking(booking);
+  toast('Booking confirmed: '+bid);
+  DR.bk = {};
+  var old=document.getElementById('v-t-pass');if(old)old.remove();
+  go('t-pass',{bookingId:bid});
+}
+
+/* ══════════════════════════════════════════════
+   TRAVELER: BOARDING PASS
+══════════════════════════════════════════════ */
+reg('t-pass', function(el, data) {
+  var bk=DATA.bookingById(data.bookingId); if(!bk){go('t-home');return;}
+  var trip=DATA.tripById(bk.tripId), pr=bk.profileSnapshot;
+  var cflags=[];
+  if(bk.hasCash)cflags.push(IR('Cash declared',bk.cashAmt+' '+bk.cashCur+' — DECLARED'));
+  if(bk.hasGoods)cflags.push(IR('Goods',bk.goodsDesc||'Declared'));
+  if(bk.hasMeds)cflags.push(IR('Medication',bk.medsDesc||'Declared'));
+  if(bk.hasWeapons)cflags.push(IR('Weapons','DECLARED — '+( bk.wpnDesc||'see notes')));
+
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'t-home\')">←</div><div class="nm">🌍</div><div><div class="nt">Boarding Pass</div><div class="ns">'+bk.bookingId+'</div></div></div>'
+    + '<div class="body"><div class="bp mb12"><div style="position:relative;z-index:1">'
+    + '<div class="row jb mb12"><div><div class="f10 cm" style="text-transform:uppercase;letter-spacing:.07em">AfriPass Boarding</div><div class="fw8" style="font-size:18px;letter-spacing:-.02em">'+(trip?trip.origin:'—')+' → '+(trip?trip.destination:'—')+'</div></div><span class="tag tgr">CONFIRMED</span></div>'
+    + '<div class="row g12 mb12"><div style="width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--s1);border:2px solid var(--gr);flex-shrink:0;display:flex;align-items:center;justify-content:center">'+(pr.selfieUrl?'<img src="'+pr.selfieUrl+'" style="width:100%;height:100%;object-fit:cover">':'<span style="font-size:20px">👤</span>')+'</div>'
+    + '<div><div class="fw8 f13">'+pr.firstName+' '+pr.lastName+'</div><div class="f10 cm">'+flag(pr.nationality)+' '+pr.nationality+' · '+docL(pr.docType)+' '+pr.docNumber+'</div><div class="f10 cm">Expires: '+pr.docExpiry+'</div></div></div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px">'
+    + '<div><div class="f8 cm" style="text-transform:uppercase;letter-spacing:.05em">Plate</div><div class="mono fw7">'+(trip?trip.busPlate:'—')+'</div></div>'
+    + '<div><div class="f8 cm" style="text-transform:uppercase;letter-spacing:.05em">Seat</div><div class="fw8" style="font-size:15px">'+bk.seatNumber+'</div></div>'
+    + '<div><div class="f8 cm" style="text-transform:uppercase;letter-spacing:.05em">Class</div><div class="fw6" style="text-transform:capitalize">'+(bk.seatClass||'Economy')+'</div></div></div>'
+    + '<div class="g2 mb12"><div><div class="f8 cm" style="text-transform:uppercase;letter-spacing:.05em">Departure</div><div class="fw6 f11">'+fdt(trip?trip.departureTs:0)+'</div></div><div><div class="f8 cm" style="text-transform:uppercase;letter-spacing:.05em">ETA</div><div class="fw6 f11">'+fdt(trip?trip.etaTs:0)+'</div></div></div></div>'
+    + '<div class="bptear"><span class="f9 cm">Ticket:</span><span class="mono fw7 cgr f11">'+bk.ticketId+'</span><span style="margin-left:auto" class="f9 cm">Booking:</span><span class="mono fw7 cgr f11">'+bk.bookingId+'</span></div>'
+    + '<div style="display:flex;flex-direction:column;align-items:center;gap:9px;padding-top:4px;position:relative;z-index:1">'
+    + '<div id="bp-qr" style="background:#fff;padding:9px;border-radius:9px"></div>'
+    + '<div style="text-align:center"><div class="mono f11">'+(pr.firstName||'')[0]+(pr.lastName||'')[0]+' · '+bk.bookingId+' · '+(trip?trip.busPlate:'')+'</div><div class="f9 cm mt8">Show at check-in — valid until departure</div></div></div></div>'
+    + (cflags.length?'<div class="card ae mt12 mb10"><div class="lbl mb7">Customs Declared</div>'+cflags.join('')+'</div>':'')
+    + '<button class="btn gh full mt8" onclick="go(\'t-home\')">← Back to My Trips</button></div>';
+
+  setTimeout(function() {
+    makeQR('bp-qr',{bookingId:bk.bookingId,profileId:bk.profileId,tripId:bk.tripId,plate:trip?trip.busPlate:'',seat:bk.seatNumber,ticket:bk.ticketId,ts:Date.now()},155);
+  },80);
+});
+
+/* ══════════════════════════════════════════════
+   OPERATOR: LOGIN
+══════════════════════════════════════════════ */
+reg('o-login', function(el) {
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'splash\')">←</div><div class="nm b">🚌</div><div><div class="nt">Operator Access</div><div class="ns">Bus / Airline / Ferry / Border</div></div></div>'
+    + '<div class="body" style="padding-top:22px">'
+    + '<div class="h2">Operator Sign In</div><p class="sub">Access your trip dashboard, passenger manifests and scanning tools.</p>'
+    + '<div class="field"><span class="lbl">Company Name</span><input class="inp" id="on" placeholder="e.g. Volcano Express Ltd"><div class="emsg">Required</div></div>'
+    + '<div class="field"><span class="lbl">Type</span><div style="display:flex;gap:6px">'
+    + ['bus','airline','ferry','border'].map(function(t,i){ var lbl=['🚌 Bus','✈️ Airline','⛴ Ferry','🛂 Border'][i]; return '<button class="btn sm '+(t==='bus'?'gr':'gh')+'" id="ot-'+t+'" onclick="setOT(\''+t+'\')">'+lbl+'</button>'; }).join('')+'</div></div>'
+    + '<div class="field"><span class="lbl">Terminal / Station</span><input class="inp" id="ott" placeholder="e.g. Kigali Central Terminal"></div>'
+    + '<button class="btn bl full mt10" onclick="opLogin()">Access Dashboard →</button></div>';
+});
+
+function setOT(t) {
+  _opType=t;
+  ['bus','airline','ferry','border'].forEach(function(x){ var b=document.getElementById('ot-'+x); if(b)b.className='btn sm '+(x===t?'gr':'gh'); });
+}
+
+function opLogin() {
+  var n=document.getElementById('on'); if(!n.value.trim()){n.closest('.field').classList.add('bad');return;} n.closest('.field').classList.remove('bad');
+  DATA.setSession({role:'operator',operatorName:n.value.trim(),operatorType:_opType,terminal:document.getElementById('ott').value.trim()});
+  toast('Welcome, '+n.value.trim());
+  rr('o-dash');
+}
+
+/* ══════════════════════════════════════════════
+   OPERATOR: DASHBOARD — always re-renders
+══════════════════════════════════════════════ */
+reg('o-dash', function(el) {
+  var sess=LS.session(); if(!sess||!sess.operatorName){go('o-login');return;}
+  renderODash(el,'trips');
+});
+
+function renderODash(el, tab) {
+  var sess=LS.session(), trips=DATA.operatorTrips(sess.operatorName);
+  var allBk=[]; trips.forEach(function(t){ DATA.bookingsByTrip(t.tripId).forEach(function(b){allBk.push(b);}); });
+  var ico = sess.operatorType==='airline'?'✈️':sess.operatorType==='ferry'?'⛴':sess.operatorType==='border'?'🛂':'🚌';
+  var tabBody = tab==='trips'?buildTripsTab(trips):tab==='today'?buildTodayTab(trips):buildNewTab();
+
+  el.innerHTML = '<div class="nav no-print">'
+    + '<div style="width:25px;height:25px;border-radius:6px;background:var(--bb);border:1px solid rgba(29,78,216,.3);display:flex;align-items:center;justify-content:center;font-size:11px">'+ico+'</div>'
+    + '<div style="flex:1;min-width:0"><div class="nt">'+sess.operatorName+'</div><div class="ns">'+(sess.terminal||'Dashboard')+'</div></div>'
+    + '<div class="ne"><button class="btn gh xs" onclick="openScanModal()">🔍 Scan</button>'
+    + '<button class="btn xs" style="background:transparent;border:1px solid var(--b1);color:var(--mt)" onclick="opOut()">Out</button></div></div>'
+    + '<div id="odash-body" style="flex:1;overflow-y:auto">'+tabBody+'</div>'
+    + '<nav class="botnav no-print">'
+    + '<button class="bnav'+(tab==='trips'?' on':'')+'" onclick="switchOTab(\'trips\')"><span class="ico">📋</span>All Trips</button>'
+    + '<button class="bnav'+(tab==='today'?' on':'')+'" onclick="switchOTab(\'today\')"><span class="ico">📅</span>Today</button>'
+    + '<button class="bnav gon'+(tab==='new'?' on':'')+'" onclick="switchOTab(\'new\')"><span class="ico">➕</span>New Trip</button>'
+    + '</nav>';
+}
+
+function switchOTab(t) { var el=document.getElementById('v-o-dash'); if(el)renderODash(el,t); }
+function opOut() { DATA.clearSession(); document.querySelectorAll('[id^=v-]').forEach(function(e){e.remove();}); go('splash'); }
+
+function buildTripsTab(trips) {
+  var allBk=[]; trips.forEach(function(t){ DATA.bookingsByTrip(t.tripId).forEach(function(b){allBk.push(b);}); });
+  var h='<div class="body wide">';
+  h+='<div class="stats"><div class="stat hi"><div class="stat-v">'+trips.length+'</div><div class="stat-k">Trips</div></div><div class="stat hi"><div class="stat-v">'+allBk.length+'</div><div class="stat-k">Passengers</div></div><div class="stat"><div class="stat-v">$'+(allBk.length*0.15).toFixed(2)+'</div><div class="stat-k">Revenue</div></div></div>';
+  if(!trips.length){h+='<div class="empty"><div class="empty-i">🚌</div><div class="f12 cm">No trips yet. Use New Trip tab.</div></div>';}
+  else{
+    h+='<div class="row jb mb8"><div class="h3">All Trips</div><span class="tag tbl">'+trips.length+'</span></div><div class="card tight">';
+    trips.forEach(function(t){ var cnt=DATA.bookingsByTrip(t.tripId).length;
+      h+='<div class="mrow" onclick="go(\'o-trip\',{tripId:\''+t.tripId+'\'})">'
+        +'<span class="plate" style="font-size:10px">'+t.busPlate+'</span>'
+        +'<div style="flex:1;min-width:0;margin-left:4px"><div class="fw6 f12">'+t.origin+' → '+t.destination+'</div>'
+        +'<div class="f10 cm">'+fdt(t.departureTs)+' · '+cnt+'/'+t.capacity+' pax'+(t.borderCrossing?' · '+t.borderCrossing:'')+'</div></div>'
+        +'<div style="text-align:right">'+stTag(t.status)+'<div class="f10 cm mt8">'+cnt+' pax</div></div></div>';
+    });
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+
+function buildTodayTab(trips) {
+  var today=new Date(); today.setHours(0,0,0,0);
+  var tom=new Date(today); tom.setDate(tom.getDate()+1);
+  var td=trips.filter(function(t){return t.departureTs>=today.getTime()&&t.departureTs<tom.getTime();});
+  var h='<div class="body"><div class="row jb mb8"><div class="h3">Today — '+today.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+'</div><span class="tag tgr">'+td.length+' departures</span></div>';
+  if(!td.length){h+='<div class="empty"><div class="empty-i">📅</div><div class="f12 cm">No departures today.</div></div>';}
+  else{
+    td.forEach(function(t){ var bks=DATA.bookingsByTrip(t.tripId);
+      h+='<div class="card ae mb10"><div class="row jb mb8"><span class="plate">'+t.busPlate+'</span><div style="display:flex;gap:5px"><span class="tag tam">'+ft(t.departureTs)+'</span>'+stTag(t.status)+'</div></div>'
+        +'<div class="fw7 f13">'+t.origin+' → '+t.destination+'</div>'
+        +(t.borderCrossing?'<div class="f11 cm">📍 '+t.borderCrossing+'</div>':'')
+        +'<div class="f11 cm">ETA: '+fdt(t.etaTs)+'</div>'
+        +'<div class="row" style="gap:10px;margin:7px 0;font-size:11px"><span>👥 '+bks.length+'/'+t.capacity+'</span><span style="color:'+(bks.length>=t.capacity?'var(--re)':'var(--gr)')+'">'+(t.capacity-bks.length)+' left</span></div>'
+        +'<div style="display:flex;gap:6px">'
+        +'<button class="btn bl sm" onclick="go(\'o-trip\',{tripId:\''+t.tripId+'\'})">📋 Manifest</button>'
+        +'<button class="btn gh sm" onclick="generatePDF(\''+t.tripId+'\')">📥 PDF</button>'
+        +'<button class="btn gh sm" onclick="openScanModal(\''+t.tripId+'\')">🔍 Scan</button>'
+        +'</div></div>';
+    });
+  }
+  return h+'</div>';
+}
+
+function buildNewTab() {
+  var sess=LS.session();
+  var borders='Gatuna/Katuna (RW-UG),Rusizi/Uvira (RW-CD),Rusumo (RW-TZ),Kagitumba (RW-UG),Busia (KE-UG),Malaba (KE-UG),Namanga (KE-TZ),Lungalunga (KE-TZ),Moyale (KE-ET),Taveta (KE-TZ),Entebbe Airport,Mutukula (TZ-UG),Holili (TZ-KE),Horohoro (TZ-KE)'.split(',');
+  return '<div class="body"><div class="h2">Create New Trip</div><p class="sub">Each trip gets a unique ID: plate + departure time. Same plate can run unlimited trips.</p>'
+    +'<div class="card mb10"><div class="lbl mb8 cbl">Vehicle</div>'
+    +'<div class="field"><span class="lbl">Registration Plate</span><input class="inp mono" id="np" placeholder="RAB 123 A" autocorrect="off" autocapitalize="characters" oninput="this.value=this.value.toUpperCase()"><div class="emsg">Required</div></div>'
+    +'<div class="g2"><div class="field"><span class="lbl">Operator</span><input class="inp" readonly value="'+(sess?sess.operatorName:'')+'" style="opacity:.6"></div>'
+    +'<div class="field"><span class="lbl">Capacity (seats)</span><input class="inp" id="ncap" type="number" placeholder="52" min="1" max="250"></div></div></div>'
+    +'<div class="card mb10"><div class="lbl mb8 cbl">Route</div>'
+    +'<div class="g2"><div class="field"><span class="lbl">Origin</span><input class="inp" id="no" placeholder="Kigali"><div class="emsg">Required</div></div>'
+    +'<div class="field"><span class="lbl">Destination</span><input class="inp" id="nd" placeholder="Nairobi"><div class="emsg">Required</div></div></div>'
+    +'<div class="field"><span class="lbl">Border Crossing</span><select class="inp" id="nbr"><option value="">Select crossing</option>'+borders.map(function(b){return '<option>'+b+'</option>';}).join('')+'</select></div></div>'
+    +'<div class="card mb10"><div class="lbl mb8 cbl">Schedule</div>'
+    +'<div class="g2"><div class="field"><span class="lbl">Departure Date</span><input class="inp" type="date" id="ndd"><div class="emsg">Required</div></div>'
+    +'<div class="field"><span class="lbl">Departure Time</span><input class="inp" type="time" id="ndt"><div class="emsg">Required</div></div></div>'
+    +'<div class="g2"><div class="field"><span class="lbl">ETA Date</span><input class="inp" type="date" id="ned"></div>'
+    +'<div class="field"><span class="lbl">ETA Time</span><input class="inp" type="time" id="net"></div></div></div>'
+    +'<div class="field"><span class="lbl">Notes (optional)</span><textarea class="inp" id="nn" placeholder="Stopovers, luggage policy, special instructions" style="min-height:56px"></textarea></div>'
+    +'<button class="btn gr full" onclick="saveNewTrip()">Create Trip</button></div>';
+}
+
+function saveNewTrip() {
+  var checks=[{id:'np'},{id:'no'},{id:'nd'},{id:'ndd'},{id:'ndt'}]; var ok=true;
+  checks.forEach(function(c){ var e=document.getElementById(c.id); if(!e)return; var f=e.closest('.field'); if(!e.value.trim()){if(f)f.classList.add('bad');ok=false;}else{if(f)f.classList.remove('bad');} });
+  if(!ok){toast('Fill in required fields','bad');return;}
+  var plate=document.getElementById('np').value.trim().toUpperCase();
+  var dd=document.getElementById('ndd').value, dt=document.getElementById('ndt').value||'00:00';
+  var ed=document.getElementById('ned').value||dd, et=document.getElementById('net').value||'23:59';
+  var depTs=ts2ms(dd,dt), etaTs=ts2ms(ed,et);
+  var tripId='TRP-'+plate.replace(/\s/g,'')+'-'+depTs;
+  if(DATA.tripById(tripId)){toast('Trip for this plate at this exact time exists','bad');return;}
+  var sess=LS.session();
+  DATA.saveTrip({tripId:tripId,busPlate:plate,operatorName:sess.operatorName,operatorType:sess.operatorType,origin:document.getElementById('no').value.trim(),destination:document.getElementById('nd').value.trim(),borderCrossing:document.getElementById('nbr').value,departureTs:depTs,etaTs:etaTs,capacity:parseInt(document.getElementById('ncap').value)||52,description:document.getElementById('nn').value.trim(),status:'open',createdAt:Date.now()});
+  toast('Trip '+tripId+' created!');
+  rr('o-dash');
+}
+
+/* ══════════════════════════════════════════════
+   OPERATOR: TRIP DETAIL / MANIFEST — always re-renders
+══════════════════════════════════════════════ */
+reg('o-trip', function(el, data) {
+  var trip=DATA.tripById(data.tripId); if(!trip){rr('o-dash');return;}
+  var bks=DATA.bookingsByTrip(data.tripId);
+  var rowsHTML='';
+  if(!bks.length){rowsHTML='<div class="empty"><div class="empty-i">👥</div><div class="f12 cm">No passengers yet. Scan a QR to register passengers.</div></div>';}
+  else{
+    rowsHTML='<div class="card tight"><table class="tbl"><thead><tr><th>#</th><th>Photo</th><th>Passenger</th><th>Document</th><th>Seat</th><th>Ticket</th><th>Customs</th><th>Status</th></tr></thead><tbody>';
+    bks.forEach(function(bk,i){ var pr=bk.profileSnapshot;
+      var flags=[];
+      if(bk.hasCash)flags.push('<span class="tag tam" style="font-size:8px">Cash</span>');
+      if(bk.hasGoods)flags.push('<span class="tag tam" style="font-size:8px">Goods</span>');
+      if(bk.hasWeapons)flags.push('<span class="tag tre" style="font-size:8px">Wpn</span>');
+      if(bk.hasMeds)flags.push('<span class="tag tbl" style="font-size:8px">Meds</span>');
+      rowsHTML+='<tr style="cursor:pointer" onclick="go(\'o-pax\',{bookingId:\''+bk.bookingId+'\',tripId:\''+data.tripId+'\'})">'
+        +'<td class="cm">'+(i+1)+'</td>'
+        +'<td><div class="mav" style="width:28px;height:28px">'+(pr.selfieUrl?'<img src="'+pr.selfieUrl+'">'  :'<span style="font-size:11px">👤</span>')+'</div></td>'
+        +'<td><div class="fw6">'+pr.firstName+' '+pr.lastName+'</div><div class="f10 cm">'+flag(pr.nationality)+' '+pr.nationality+'</div></td>'
+        +'<td class="mono f10">'+pr.docNumber+'<br><span class="cm">'+pr.docExpiry+'</span></td>'
+        +'<td class="fw7">'+bk.seatNumber+'</td>'
+        +'<td class="mono f10">'+bk.ticketId+'</td>'
+        +'<td>'+(flags.length?flags.join(' '):'<span class="cm f10">Clear</span>')+'</td>'
+        +'<td>'+stTag(bk.status)+'</td></tr>';
+    });
+    rowsHTML+='</tbody></table></div>';
+  }
+
+  el.innerHTML = '<div class="nav no-print">'
+    +'<div class="nb" onclick="rr(\'o-dash\')">←</div>'
+    +'<div style="flex:1;min-width:0"><div class="nt">'+trip.busPlate+' — '+trip.origin+' → '+trip.destination+'</div><div class="ns">'+fdt(trip.departureTs)+'</div></div>'
+    +'<div class="ne">'
+    +'<button class="btn gh xs" onclick="generatePDF(\''+trip.tripId+'\')">📥 PDF</button>'
+    +'<button class="btn xs" style="background:var(--bb);color:var(--bl);border:1px solid rgba(29,78,216,.3)" onclick="openScanModal(\''+trip.tripId+'\')">🔍 Scan</button>'
+    +'</div></div>'
+    +'<div class="body wide">'
+    +'<div class="card ae mb12"><div class="row jb mb8"><div><span class="plate">'+trip.busPlate+'</span><span class="f10 cm" style="margin-left:7px">'+trip.operatorName+'</span></div><div style="display:flex;gap:5px">'+stTag(trip.status)+'<button class="btn gh xs" onclick="cycleStatus(\''+trip.tripId+'\')">Change Status</button></div></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px">'
+    +'<div><span class="cm">Route:</span> <strong>'+trip.origin+' → '+trip.destination+'</strong></div>'
+    +'<div><span class="cm">Border:</span> <strong>'+(trip.borderCrossing||'—')+'</strong></div>'
+    +'<div><span class="cm">Departure:</span> <strong>'+fdt(trip.departureTs)+'</strong></div>'
+    +'<div><span class="cm">ETA:</span> <strong>'+fdt(trip.etaTs)+'</strong></div>'
+    +'<div><span class="cm">Passengers:</span> <strong>'+bks.length+' / '+trip.capacity+'</strong></div>'
+    +'<div class="mono f10"><span class="cm">Trip ID:</span> '+trip.tripId+'</div></div></div>'
+    +'<div class="row jb mb8 no-print"><div class="h3">Passengers ('+bks.length+')</div>'
+    +'<button class="btn gr xs" onclick="openScanModal(\''+trip.tripId+'\')">+ Scan / Add Passenger</button></div>'
+    +rowsHTML+'</div>';
+});
+
+function cycleStatus(id) {
+  var t=DATA.tripById(id); if(!t)return;
+  var next={open:'boarding',boarding:'departed',departed:'arrived',arrived:'open'};
+  DATA.updateTrip(id,{status:next[t.status]||'open'});
+  toast('Status → '+(next[t.status]||'open'));
+  var el=document.getElementById('v-o-trip'); if(el){el.remove();go('o-trip',{tripId:id});}
+}
+
+/* ══════════════════════════════════════════════
+   OPERATOR: PASSENGER DETAIL
+══════════════════════════════════════════════ */
+reg('o-pax', function(el, data) {
+  var bk=DATA.bookingById(data.bookingId); if(!bk){go('o-trip',{tripId:data.tripId});return;}
+  var pr=bk.profileSnapshot, trip=DATA.tripById(bk.tripId);
+  var crows='';
+  crows+=IR('Purpose',bk.purposeOfTravel); crows+=IR('Length of stay',bk.lengthOfStay); crows+=IR('Accommodation',bk.accommodationAddress); crows+=IR('Destination city',bk.destinationCity);
+  crows+=IR('Visa',bk.visaType==='none'?'Not required':bk.visaType+(bk.visaNumber?' — '+bk.visaNumber:''));
+  crows+=IR('Cash',bk.hasCash?bk.cashAmt+' '+bk.cashCur+' DECLARED':'None');
+  crows+=IR('Goods',bk.hasGoods?'DECLARED: '+(bk.goodsDesc||'see notes'):'None');
+  crows+=IR('Medication',bk.hasMeds?'DECLARED: '+(bk.medsDesc||'see notes'):'None');
+  crows+=IR('Plants/Animals',(bk.hasPlants||bk.hasAnimals)?'DECLARED':'None');
+  crows+=IR('Weapons',bk.hasWeapons?'DECLARED: '+(bk.wpnDesc||'see notes'):'None');
+  crows+=IR('Electronics',bk.hasElec?'DECLARED: '+(bk.elecDesc||'see notes'):'None');
+  if(bk.otherItems)crows+=IR('Other',bk.otherItems);
+
+  var acts='';
+  if(bk.status!=='boarded')acts+='<button class="btn gr full" onclick="markBoarded(\''+bk.bookingId+'\',\''+data.tripId+'\')">✓ Mark as Boarded</button>';
+  if(bk.status!=='cancelled')acts+='<button class="btn rd full" onclick="cancelBk(\''+bk.bookingId+'\',\''+data.tripId+'\')">Cancel Booking</button>';
+
+  el.innerHTML = '<div class="nav"><div class="nb" onclick="go(\'o-trip\',{tripId:\''+data.tripId+'\'})">←</div><div class="nm b">👤</div>'
+    +'<div style="flex:1;min-width:0"><div class="nt">'+pr.firstName+' '+pr.lastName+'</div><div class="ns">'+bk.bookingId+'</div></div>'
+    +'<div class="ne">'+stTag(bk.status)+'</div></div>'
+    +'<div class="body">'
+    +'<div class="g2 mb12">'
+    +'<div><span class="lbl">Selfie Photo</span><div style="height:120px;border-radius:var(--r2);overflow:hidden;background:var(--s1);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center">'+(pr.selfieUrl?'<img src="'+pr.selfieUrl+'" style="width:100%;height:100%;object-fit:cover">':'<span style="font-size:26px;opacity:.3">👤</span>')+'</div></div>'
+    +'<div><span class="lbl">Document Photo</span><div style="height:120px;border-radius:var(--r2);overflow:hidden;background:var(--s1);border:1px solid var(--b1);display:flex;align-items:center;justify-content:center">'+(pr.idPhotoUrl?'<img src="'+pr.idPhotoUrl+'" style="width:100%;height:100%;object-fit:cover">':'<span style="font-size:26px;opacity:.3">📄</span>')+'</div></div></div>'
+    +'<div class="card ge mb10"><div class="lbl mb8">Identity</div>'+IR('Full Name',pr.firstName+' '+pr.lastName)+IR('DOB',pr.dob)+IR('Gender',pr.gender)+IR('Nationality',flag(pr.nationality)+' '+pr.nationality)+IR('Document',docL(pr.docType)+' — '+pr.docNumber)+IR('Doc Expiry',pr.docExpiry)+IR('Phone',pr.phone)+'</div>'
+    +'<div class="card be mb10"><div class="lbl mb8">Booking</div>'+IR('Booking ID',bk.bookingId)+IR('Ticket ID',bk.ticketId)+IR('Seat',bk.seatNumber+' — '+(bk.seatClass||'Economy'))+IR('Trip',trip?trip.busPlate+' · '+trip.origin+' → '+trip.destination:bk.tripId)+'</div>'
+    +'<div class="card ae mb12"><div class="lbl mb8 cam">Customs Declaration</div>'+crows+'</div>'
+    +'<div class="brow mt12">'+acts+'</div></div>';
+});
+
+function markBoarded(bid,tid){var bk=DATA.bookingById(bid);if(!bk)return;bk.status='boarded';bk.boardedAt=Date.now();DATA.saveBooking(bk);toast('Marked as boarded');go('o-trip',{tripId:tid});}
+function cancelBk(bid,tid){if(!confirm('Cancel this booking?'))return;var bk=DATA.bookingById(bid);if(!bk)return;bk.status='cancelled';DATA.saveBooking(bk);toast('Booking cancelled');go('o-trip',{tripId:tid});}
+
+/* ══════════════════════════════════════════════
+   CAMERA QR SCANNER
+══════════════════════════════════════════════ */
+var _scanStream=null, _scanInterval=null;
+
+function openScanModal(tripId) {
+  _scanTripId = tripId||null;
+  buildScanQuick();
+  document.getElementById('m-scan').classList.add('open');
+}
+function closeScanModal() {
+  stopCamera();
+  document.getElementById('m-scan').classList.remove('open');
+  document.getElementById('scan-inp').value='';
+}
+
+function buildScanQuick() {
+  var el=document.getElementById('scan-quick'); if(!el)return;
+  var profiles=Object.values(LS.profiles()); if(!profiles.length){el.innerHTML='';return;}
+  var h='<div class="lbl mb8">Registered travelers — tap to look up</div>';
+  profiles.forEach(function(p){
+    var bk=_scanTripId?DATA.bookingByProfileTrip(p.id,_scanTripId):null;
+    var badge=bk?'<span class="tag tgr">Booked</span>':'<span class="tag tam">Not booked</span>';
+    h+='<div class="mrow" style="background:var(--s1);border-radius:8px;margin-bottom:3px" onclick="quickScan(\''+p.id+'\',\''+_scanTripId+'\')">'
+      +'<div class="mav">'+(p.selfieUrl?'<img src="'+p.selfieUrl+'">'  :'<span>👤</span>')+'</div>'
+      +'<div style="flex:1;min-width:0"><div class="fw6 f12">'+p.firstName+' '+p.lastName+'</div><div class="mono f10 cm">'+p.id+'</div></div>'+badge+'</div>';
+  });
+  el.innerHTML=h;
+}
+
+async function startCamera() {
+  var btn=document.getElementById('start-cam-btn'), stopBtn=document.getElementById('stop-cam-btn');
+  var wrap=document.getElementById('scan-cam-wrap'), st=document.getElementById('scan-status');
+  try {
+    if(st)st.textContent='Starting camera...';
+    _scanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
+    var vid=document.getElementById('scan-video');
+    if(!vid)return;
+    vid.srcObject=_scanStream;
+    await vid.play();
+    if(wrap)wrap.style.display='block';
+    if(btn)btn.style.display='none';
+    if(stopBtn)stopBtn.style.display='flex';
+    if(st)st.textContent='Aim camera at QR code...';
+    startQRScan(vid);
+  } catch(e) {
+    if(st)st.textContent='Camera unavailable — enter ID manually';
+    toast('Camera access denied. Enter ID manually.','inf');
+  }
+}
+
+function stopCamera() {
+  if(_scanStream){_scanStream.getTracks().forEach(function(t){t.stop();});_scanStream=null;}
+  if(_scanInterval){clearInterval(_scanInterval);_scanInterval=null;}
+  var vid=document.getElementById('scan-video'); if(vid){vid.srcObject=null;}
+  var wrap=document.getElementById('scan-cam-wrap'),btn=document.getElementById('start-cam-btn'),stopBtn=document.getElementById('stop-cam-btn');
+  if(wrap)wrap.style.display='none';
+  if(btn)btn.style.display='flex';
+  if(stopBtn)stopBtn.style.display='none';
+  var st=document.getElementById('scan-status');if(st)st.textContent='';
+}
+
+function startQRScan(vid) {
+  var canvas=document.getElementById('scan-canvas'), ctx=canvas?canvas.getContext('2d'):null;
+  if(!canvas||!ctx)return;
+  _scanInterval=setInterval(function(){
+    if(!vid.videoWidth)return;
+    canvas.width=vid.videoWidth; canvas.height=vid.videoHeight;
+    ctx.drawImage(vid,0,0,canvas.width,canvas.height);
+    var imageData=ctx.getImageData(0,0,canvas.width,canvas.height);
+    try {
+      var code=jsQR(imageData.data,imageData.width,imageData.height,{inversionAttempts:'dontInvert'});
+      if(code&&code.data){
+        stopCamera();
+        closeScanModal();
+        processScannedQR(code.data);
+      }
+    } catch(e){}
+  },300);
+}
+
+function processScannedQR(raw) {
+  try {
+    var data=JSON.parse(raw);
+    if(data.bookingId){
+      var bk=DATA.bookingById(data.bookingId);
+      if(bk){go('o-pax',{bookingId:bk.bookingId,tripId:bk.tripId});return;}
+    }
+    if(data.profileId){
+      var pid=data.profileId, tid=data.tripId||_scanTripId;
+      if(tid){var bk2=DATA.bookingByProfileTrip(pid,tid);if(bk2){go('o-pax',{bookingId:bk2.bookingId,tripId:tid});return;}}
+      var allBk=DATA.bookingsByProfile(pid);
+      if(allBk.length===1){go('o-pax',{bookingId:allBk[0].bookingId,tripId:allBk[0].tripId});return;}
+    }
+    toast('QR scanned — no matching record found','inf');
+  } catch(e) { toast('Invalid QR code','bad'); }
+}
+
+function doScanLookup() {
+  var val=(document.getElementById('scan-inp').value||'').trim().toUpperCase();
+  if(!val){toast('Enter an ID','bad');return;}
+  closeScanModal();
+  // Try booking
+  var bk=DATA.bookingById(val);
+  if(bk){go('o-pax',{bookingId:bk.bookingId,tripId:bk.tripId});return;}
+  // Try profile
+  var prof=DATA.profileById(val);
+  if(prof){
+    if(_scanTripId){var ex=DATA.bookingByProfileTrip(val,_scanTripId);if(ex){go('o-pax',{bookingId:ex.bookingId,tripId:_scanTripId});return;}}
+    var all=DATA.bookingsByProfile(val);
+    if(all.length===1){go('o-pax',{bookingId:all[0].bookingId,tripId:all[0].tripId});return;}
+    if(all.length>1){toast('Multiple bookings found. Open a trip manifest to filter.','inf');}
+    else{toast(prof.firstName+' found but no bookings yet','inf');}
+    return;
+  }
+  toast('No record found: '+val,'bad');
+}
+
+function quickScan(pid, tid) {
+  closeScanModal();
+  if(tid&&tid!=='null'){var bk=DATA.bookingByProfileTrip(pid,tid);if(bk){go('o-pax',{bookingId:bk.bookingId,tripId:tid});return;}}
+  var all=DATA.bookingsByProfile(pid);
+  if(all.length===1){go('o-pax',{bookingId:all[0].bookingId,tripId:all[0].tripId});return;}
+  var p=DATA.profileById(pid);
+  toast((p?p.firstName+' '+p.lastName:'Traveler')+' — no booking for this trip','inf');
+}
+
+/* ══════════════════════════════════════════════
+   PDF GENERATION
+══════════════════════════════════════════════ */
+function generatePDF(tripId) {
+  var trip=DATA.tripById(tripId); if(!trip){toast('Trip not found','bad');return;}
+  var bks=DATA.bookingsByTrip(tripId);
+  toast('Generating PDF...','inf');
+
+  try {
+    var doc = new window.jspdf.jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+
+    // Header
+    doc.setFillColor(22,163,74); doc.rect(0,0,297,16,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(12); doc.setFont('helvetica','bold');
+    doc.text('AfriPass — Official Passenger Manifest',14,10);
+    doc.setFontSize(8); doc.setFont('helvetica','normal');
+    doc.text('Generated: '+new Date().toLocaleString(),297-14,10,{align:'right'});
+
+    // Trip details
+    doc.setTextColor(0,0,0); doc.setFontSize(9);
+    var y=22;
+    var details=[
+      ['Bus/Plate:',trip.busPlate,'Operator:',trip.operatorName,'Trip ID:',trip.tripId.substring(0,30)],
+      ['Route:',trip.origin+' → '+trip.destination,'Border:',trip.borderCrossing||'—','Status:',trip.status.toUpperCase()],
+      ['Departure:',fdt(trip.departureTs),'ETA:',fdt(trip.etaTs),'Passengers:',bks.length+' / '+trip.capacity]
+    ];
+    doc.setFillColor(240,248,240); doc.rect(0,y-4,297,details.length*6+4,'F');
+    details.forEach(function(row){
+      var x=14;
+      for(var i=0;i<row.length;i+=2){
+        doc.setFont('helvetica','bold'); doc.setTextColor(80,120,80); doc.text(row[i],x,y);
+        doc.setFont('helvetica','normal'); doc.setTextColor(0,0,0); doc.text(row[i+1]||'',x+22,y);
+        x+=80;
+      }
+      y+=6;
+    });
+    y+=4;
+
+    // Table
+    var headers=[['#','Full Name','Nationality','Document','Doc No.','DOB','Seat','Ticket ID','Purpose','Visa','Cash','Goods','Weapons','Status']];
+    var rows=bks.map(function(bk,i){
+      var pr=bk.profileSnapshot;
+      return [
+        String(i+1), pr.firstName+' '+pr.lastName, pr.nationality, docL(pr.docType),
+        pr.docNumber, pr.dob||'—', bk.seatNumber, bk.ticketId,
+        bk.purposeOfTravel||'—', bk.visaType==='none'?'Not req.':bk.visaType||'—',
+        bk.hasCash?(bk.cashAmt+' '+bk.cashCur):'No',
+        bk.hasGoods?'YES':'No', bk.hasWeapons?'YES':'No', bk.status.toUpperCase()
+      ];
+    });
+
+    doc.autoTable({
+      head:headers, body:rows, startY:y,
+      styles:{fontSize:7,cellPadding:2},
+      headStyles:{fillColor:[22,163,74],textColor:[255,255,255],fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[245,252,246]},
+      columnStyles:{0:{cellWidth:8},1:{cellWidth:28},2:{cellWidth:20},3:{cellWidth:18},4:{cellWidth:20},5:{cellWidth:18},6:{cellWidth:10},7:{cellWidth:22},8:{cellWidth:16},9:{cellWidth:14},10:{cellWidth:14},11:{cellWidth:10},12:{cellWidth:12},13:{cellWidth:16}},
+      margin:{left:14,right:14},
+      didDrawPage:function(data){
+        doc.setFontSize(7); doc.setTextColor(150,150,150);
+        doc.text('AfriPass Cross-Border Travel System · Confidential',14,doc.internal.pageSize.height-6);
+        doc.text('Page '+data.pageNumber,297-14,doc.internal.pageSize.height-6,{align:'right'});
+      }
+    });
+
+    // Signatures
+    var finalY=doc.lastAutoTable.finalY+10;
+    if(finalY>180){ doc.addPage(); finalY=20; }
+    doc.setFontSize(8); doc.setTextColor(0,0,0); doc.setFont('helvetica','bold');
+    doc.text('Signatures:',14,finalY);
+    finalY+=8;
+    var sigs=['Operator Representative','Border Immigration Officer','Date / Stamp'];
+    sigs.forEach(function(s,i){
+      var x=14+i*90;
+      doc.setFont('helvetica','normal'); doc.setTextColor(100,100,100);
+      doc.text(s+':',x,finalY);
+      doc.setDrawColor(180,180,180); doc.line(x,finalY+8,x+80,finalY+8);
+    });
+
+    doc.save('AfriPass-Manifest-'+trip.busPlate.replace(/\s/g,'')+'-'+new Date().toISOString().slice(0,10)+'.pdf');
+    toast('PDF downloaded!');
+  } catch(e) {
+    console.error('PDF error:',e);
+    toast('PDF error — using print fallback','inf');
+    printManifest(tripId);
+  }
+}
+
+/* Fallback print manifest */
+function printManifest(tripId) {
+  var trip=DATA.tripById(tripId); if(!trip)return;
+  var bks=DATA.bookingsByTrip(tripId);
+  var rows='';
+  bks.forEach(function(bk,i){
+    var pr=bk.profileSnapshot;
+    rows+='<tr><td>'+(i+1)+'</td><td>'+pr.firstName+' '+pr.lastName+'</td><td>'+pr.nationality+'</td><td>'+docL(pr.docType)+'</td><td>'+pr.docNumber+'</td><td>'+pr.docExpiry+'</td><td>'+bk.seatNumber+'</td><td>'+bk.ticketId+'</td><td>'+(bk.purposeOfTravel||'—')+'</td><td>'+(bk.visaType==='none'?'Not req.':bk.visaType)+'</td><td>'+(bk.hasCash?bk.cashAmt+' '+bk.cashCur:'No')+'</td><td>'+(bk.hasGoods?'YES':'No')+'</td><td>'+(bk.hasWeapons?'YES':'No')+'</td><td>'+bk.status.toUpperCase()+'</td></tr>';
+  });
+  var w=window.open('','_blank');
+  w.document.write('<!DOCTYPE html><html><head><title>Manifest — '+trip.busPlate+'</title>'
+    +'<style>body{font-family:Arial,sans-serif;font-size:9px;padding:15px}h2{font-size:14px}table{width:100%;border-collapse:collapse;margin-top:10px}th{background:#e8f5e9;padding:4px 5px;border:1px solid #ccc;font-size:8px;text-align:left}td{padding:3px 5px;border:1px solid #ddd}tr:nth-child(even)td{background:#f9f9f9}</style>'
+    +'</head><body><h2>AfriPass — Passenger Manifest</h2>'
+    +'<p><strong>Bus:</strong> '+trip.busPlate+' &nbsp; <strong>Route:</strong> '+trip.origin+' → '+trip.destination+' &nbsp; <strong>Departure:</strong> '+fdt(trip.departureTs)+'</p>'
+    +'<table><thead><tr><th>#</th><th>Name</th><th>Nationality</th><th>Doc Type</th><th>Doc No.</th><th>Expiry</th><th>Seat</th><th>Ticket</th><th>Purpose</th><th>Visa</th><th>Cash</th><th>Goods</th><th>Weapons</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<p style="margin-top:20px;font-size:8px;color:#666">Generated: '+new Date().toLocaleString()+' · AfriPass</p>'
+    +'</body></html>');
+  w.document.close();
+  w.print();
+}
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+initFirebase();
+(function() {
+  var sess=LS.session();
+  if(sess&&sess.role==='traveler'&&DATA.profileById(sess.profileId)){
+    if(DB_FIREBASE){DATA.syncFromFirebase(function(){go('t-home');});}else{go('t-home');}
+  } else if(sess&&sess.role==='operator'&&sess.operatorName){
+    if(DB_FIREBASE){DATA.syncFromFirebase(function(){rr('o-dash');});}else{rr('o-dash');}
+  } else {
+    go('splash');
+  }
+})();
+</script>
+</body>
+</html>
